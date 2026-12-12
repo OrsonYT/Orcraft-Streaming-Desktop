@@ -95,6 +95,7 @@ class Session : public QObject
     Q_OBJECT
 
     friend class SdlInputHandler;
+    friend class QuickMenuController;
     friend class DeferredSessionCleanupTask;
     friend class AsyncConnectionStartThread;
 
@@ -105,6 +106,8 @@ public:
     Q_INVOKABLE bool initialize(QQuickWindow* qtWindow);
     Q_INVOKABLE void start();
     Q_INVOKABLE void interrupt();
+    Q_INVOKABLE bool shouldRestart() const { return m_ShouldRestart; }
+    Q_INVOKABLE Session* createRestartSession();
     Q_PROPERTY(QStringList launchWarnings MEMBER m_LaunchWarnings NOTIFY launchWarningsChanged);
 
     static
@@ -125,6 +128,12 @@ public:
     void flushWindowEvents();
 
     void setShouldExit(bool quitHostApp = false);
+
+    void toggleQuickMenu();
+    bool isQuickMenuPillHit(int x, int y) const;
+    void setQuickMenuPillHovered(bool hovered);
+    void requestRestart();
+    void updateQuickMenuStats(double fps, double bandwidthMbps, double latencyMs, double packetLossPercent);
 
 signals:
     void stageStarting(QString stage);
@@ -258,6 +267,8 @@ private:
     QQuickWindow* m_QtWindow;
     bool m_UnexpectedTermination;
     SdlInputHandler* m_InputHandler;
+    class QuickMenuController* m_QuickMenuController = nullptr;
+    bool m_ShouldRestart = false;
     int m_MouseEmulationRefCount;
     int m_FlushingWindowEventsRef;
     QStringList m_LaunchWarnings;

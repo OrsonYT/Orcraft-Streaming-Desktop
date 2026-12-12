@@ -19,5 +19,8 @@
         <file>gui/NavigableDialog.qml</file>
         <file>gui/CenteredGridView.qml</file>
         <file>gui/CliPair.qml</file>
+        <file>gui/QuickMenuPill.qml</file>
+        <file>gui/QuickMenuOverlay.qml</file>
+        <file>gui/RestartOverlay.qml</file>
     </qresource>
 </RCC>

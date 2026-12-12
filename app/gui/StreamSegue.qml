@@ -61,6 +61,12 @@ Item {
 
     function sessionFinished(portTestResult)
     {
+        if (session && session.shouldRestart()) {
+            // Wait for readyForDeletion() so DeferredSessionCleanupTask finishes
+            // tearing down SDL audio and the host connection before restarting.
+            return
+        }
+
         if (portTestResult !== 0 && portTestResult !== -1 && streamSegueErrorDialog.text) {
             streamSegueErrorDialog.text += "\n\n" + qsTr("This PC's Internet connection is blocking Moonlight. Streaming over the Internet may not work while connected to this network.")
         }
@@ -94,6 +100,36 @@ Item {
 
     function sessionReadyForDeletion()
     {
+        if (session && session.shouldRestart()) {
+            var oldSession = session
+            oldSession.stageStarting.disconnect(stageStarting)
+            oldSession.stageFailed.disconnect(stageFailed)
+            oldSession.connectionStarted.disconnect(connectionStarted)
+            oldSession.displayLaunchError.disconnect(displayLaunchError)
+            oldSession.quitStarting.disconnect(quitStarting)
+            oldSession.sessionFinished.disconnect(sessionFinished)
+            oldSession.readyForDeletion.disconnect(sessionReadyForDeletion)
+
+            var nextSession = oldSession.createRestartSession()
+            session = nextSession
+            oldSession = null
+            gc()
+
+            session.stageStarting.connect(stageStarting)
+            session.stageFailed.connect(stageFailed)
+            session.connectionStarted.connect(connectionStarted)
+            session.displayLaunchError.connect(displayLaunchError)
+            session.quitStarting.connect(quitStarting)
+            session.sessionFinished.connect(sessionFinished)
+            session.readyForDeletion.connect(sessionReadyForDeletion)
+
+            if (session.initialize(window)) {
+                startSessionTimer.interval = 0
+                startSessionTimer.start()
+                return
+            }
+        }
+
         // Garbage collect the Session object since it's pretty heavyweight
         // and keeps other libraries (like SDL_TTF) around until it is deleted.
         session = null
@@ -200,23 +236,53 @@ Item {
         sourceComponent: Item {}
     }
 
-    Row {
-        anchors.centerIn: parent
-        spacing: 5
+    Rectangle {
+        anchors.fill: parent
+        color: "#090D1A"
+    }
 
-        BusyIndicator {
+    Column {
+        anchors.centerIn: parent
+        spacing: 20
+
+        Rectangle {
             id: stageSpinner
-            running: visible
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: 76
+            height: 76
+            radius: 38
+            color: "#CC151B2E"
+            border.color: "#44FFFFFF"
+            border.width: 1
             visible: false
+
+            Image {
+                anchors.centerIn: parent
+                source: "qrc:/res/quickmenu/restart.svg"
+                width: 38
+                height: 38
+                sourceSize.width: 76
+                sourceSize.height: 76
+                smooth: true
+
+                RotationAnimation on rotation {
+                    from: 0
+                    to: 360
+                    duration: 1100
+                    loops: Animation.Infinite
+                    running: stageSpinner.visible
+                }
+            }
         }
 
         Label {
             id: stageLabel
-            height: stageSpinner.height
+            anchors.horizontalCenter: parent.horizontalCenter
             text: stageText
-            font.pointSize: 20
-            verticalAlignment: Text.AlignVCenter
-
+            color: "#FFFFFF"
+            font.pixelSize: 20
+            font.weight: Font.DemiBold
+            horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
         }
     }

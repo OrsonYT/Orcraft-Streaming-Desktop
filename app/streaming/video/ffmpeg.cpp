@@ -2153,6 +2153,21 @@ int FFmpegVideoDecoder::submitDecodeUnit(PDECODE_UNIT du)
             Session::get()->getOverlayManager().setOverlayTextUpdated(Overlay::OverlayDebug);
         }
 
+        // Feed live stats to the Quick Menu overlay
+        {
+            VIDEO_STATS lastTwoWndStats = {};
+            addVideoStats(m_LastWndVideoStats, lastTwoWndStats);
+            addVideoStats(m_ActiveWndVideoStats, lastTwoWndStats);
+            double fps = lastTwoWndStats.renderedFps > 0 ? lastTwoWndStats.renderedFps : lastTwoWndStats.receivedFps;
+            double bwMbps = m_BwTracker.GetAverageMbps();
+            uint32_t rtt = 0, rttVar = 0;
+            LiGetEstimatedRttInfo(&rtt, &rttVar);
+            double packetLoss = lastTwoWndStats.totalFrames > 0
+                ? (100.0 * lastTwoWndStats.networkDroppedFrames) / lastTwoWndStats.totalFrames
+                : 0.0;
+            Session::get()->updateQuickMenuStats(fps, bwMbps, (double)rtt, packetLoss);
+        }
+
         // Accumulate these values into the global stats
         addVideoStats(m_ActiveWndVideoStats, m_GlobalVideoStats);
 

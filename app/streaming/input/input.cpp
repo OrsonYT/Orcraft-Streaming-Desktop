@@ -358,7 +358,7 @@ void SdlInputHandler::setCaptureActive(bool active)
             m_FakeMouseCaptureActive = true;
         }
 
-        // Synchronize the client and host cursor when activating absolute capture
+        // Synchronize the client and host cursor when activating capture
         if (m_AbsoluteMouseMode) {
             int mouseX, mouseY;
             int windowX, windowY;
@@ -381,6 +381,15 @@ void SdlInputHandler::setCaptureActive(bool active)
                 motionEvent.x = mouseX;
                 motionEvent.y = mouseY;
                 handleMouseMotionEvent(&motionEvent);
+            }
+        }
+        else if (m_Window != nullptr) {
+            int windowWidth = 0, windowHeight = 0;
+            SDL_GetWindowSize(m_Window, &windowWidth, &windowHeight);
+            if (windowWidth > 0 && windowHeight > 0) {
+                m_VirtualMouseX = windowWidth / 2.0;
+                m_VirtualMouseY = windowHeight / 2.0;
+                LiSendMousePositionEvent(m_StreamWidth / 2, m_StreamHeight / 2, m_StreamWidth, m_StreamHeight);
             }
         }
     }

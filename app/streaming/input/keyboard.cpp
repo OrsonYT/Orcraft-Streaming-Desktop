@@ -198,6 +198,18 @@ void SdlInputHandler::handleKeyEvent(SDL_KeyboardEvent* event)
         return;
     }
 
+    // Quick Menu shortcut: Command + Option + O (macOS) / Win + Alt + O (Windows/Linux)
+    if ((event->state == SDL_PRESSED) &&
+            (event->keysym.mod & KMOD_GUI) &&
+            (event->keysym.mod & KMOD_ALT) &&
+            !(event->keysym.mod & KMOD_CTRL) &&
+            !(event->keysym.mod & KMOD_SHIFT) &&
+            (event->keysym.sym == SDLK_o || event->keysym.scancode == SDL_SCANCODE_O)) {
+        raiseAllKeys();
+        Session::get()->toggleQuickMenu();
+        return;
+    }
+
     // Check for our special key combos
     if ((event->state == SDL_PRESSED) &&
             (event->keysym.mod & KMOD_CTRL) &&

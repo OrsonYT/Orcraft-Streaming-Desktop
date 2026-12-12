@@ -1,0 +1,409 @@
+#include "quickmenucontroller.h"
+#include "session.h"
+#include "settings/streamingpreferences.h"
+
+#include <QQmlContext>
+#include <QQuickItem>
+#include <QColor>
+#include <QTimer>
+#include <QGuiApplication>
+#include <QScreen>
+#include <QPixmap>
+#include <QImage>
+#include <QStandardPaths>
+#include <QUrl>
+#include <Limelight.h>
+
+QQuickView* QuickMenuController::s_RestartView = nullptr;
+
+QuickMenuController::QuickMenuController(Session* session, SDL_Window* sdlWindow, StreamingPreferences* prefs, QObject* parent)
+    : QObject(parent),
+      m_Session(session),
+      m_SdlWindow(sdlWindow),
+      m_Preferences(prefs)
+{
+    for (int i = 0; i < MAX_STATS_SAMPLES; i++) {
+        m_FpsHistory.append(0.0);
+        m_BandwidthHistory.append(0.0);
+        m_LatencyHistory.append(0.0);
+        m_PacketLossHistory.append(0.0);
+    }
+}
+
+QuickMenuController::~QuickMenuController()
+{
+    shutdown();
+}
+
+void QuickMenuController::initialize()
+{
+    if (m_PillView != nullptr) {
+        return;
+    }
+
+    auto setupOverlayView = [this](const QUrl& qmlUrl, bool acceptFocus) -> QQuickView* {
+        QQuickView* view = new QQuickView();
+        view->setColor(Qt::transparent);
+        Qt::WindowFlags flags = Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::Tool;
+        if (!acceptFocus) {
+            flags |= Qt::WindowDoesNotAcceptFocus;
+        }
+        view->setFlags(flags);
+        view->setResizeMode(QQuickView::SizeRootObjectToView);
+        view->rootContext()->setContextProperty(QStringLiteral("quickMenu"), this);
+        view->setSource(qmlUrl);
+        return view;
+    };
+
+    m_PillView = setupOverlayView(QUrl(QStringLiteral("qrc:/gui/QuickMenuPill.qml")), false);
+    m_MenuView = setupOverlayView(QUrl(QStringLiteral("qrc:/gui/QuickMenuOverlay.qml")), true);
+
+    syncWindowGeometry();
+    updateOverlayVisibility();
+
+    if (s_RestartView != nullptr) {
+        QTimer::singleShot(600, this, []() {
+            QuickMenuController::hideRestartOverlay();
+        });
+    }
+}
+
+void QuickMenuController::hideRestartOverlay()
+{
+    if (s_RestartView != nullptr) {
+        s_RestartView->hide();
+        s_RestartView->deleteLater();
+        s_RestartView = nullptr;
+    }
+}
+
+void QuickMenuController::shutdown()
+{
+    if (m_MenuView != nullptr) {
+        m_MenuView->hide();
+        m_MenuView->deleteLater();
+        m_MenuView = nullptr;
+    }
+    if (m_PillView != nullptr) {
+        m_PillView->hide();
+        m_PillView->deleteLater();
+        m_PillView = nullptr;
+    }
+}
+
+void QuickMenuController::syncWindowGeometry()
+{
+    if (m_SdlWindow == nullptr) {
+        return;
+    }
+
+    int wx = 0, wy = 0, ww = 1280, wh = 720;
+    SDL_GetWindowPosition(m_SdlWindow, &wx, &wy);
+    SDL_GetWindowSize(m_SdlWindow, &ww, &wh);
+
+    if (m_PillView != nullptr) {
+        const int pillW = 44;
+        const int pillH = 44;
+        m_PillView->setGeometry(wx + (ww - pillW) / 2, wy + 10, pillW, pillH);
+    }
+
+    if (m_MenuView != nullptr) {
+        m_MenuView->setGeometry(wx, wy, ww, wh);
+    }
+}
+
+void QuickMenuController::updateOverlayVisibility()
+{
+    if (m_MenuView != nullptr) {
+        if (m_MenuVisible) {
+            syncWindowGeometry();
+            m_MenuView->show();
+            m_MenuView->raise();
+            m_MenuView->requestActivate();
+        } else {
+            m_MenuView->hide();
+        }
+    }
+
+    if (m_PillView != nullptr) {
+        if (!m_MenuVisible && showQuickMenuIcon()) {
+            syncWindowGeometry();
+            m_PillView->show();
+            m_PillView->raise();
+        } else {
+            m_PillView->hide();
+        }
+    }
+}
+
+bool QuickMenuController::showQuickMenuIcon() const
+{
+    return m_Preferences != nullptr ? m_Preferences->showQuickMenuIcon : true;
+}
+
+void QuickMenuController::setShowQuickMenuIcon(bool show)
+{
+    if (m_Preferences == nullptr || m_Preferences->showQuickMenuIcon == show) {
+        return;
+    }
+
+    m_Preferences->showQuickMenuIcon = show;
+    m_Preferences->save();
+    emit showQuickMenuIconChanged();
+    updateOverlayVisibility();
+}
+
+bool QuickMenuController::isMacOS() const
+{
+#ifdef Q_OS_DARWIN
+    return true;
+#else
+    return false;
+#endif
+}
+
+bool QuickMenuController::isFullscreen() const
+{
+    if (m_SdlWindow == nullptr) {
+        return false;
+    }
+    return (SDL_GetWindowFlags(m_SdlWindow) & SDL_WINDOW_FULLSCREEN_DESKTOP) != 0;
+}
+
+bool QuickMenuController::isPillHit(int localX, int localY) const
+{
+    if (m_MenuVisible || !showQuickMenuIcon() || m_SdlWindow == nullptr) {
+        return false;
+    }
+    int ww = 0, wh = 0;
+    SDL_GetWindowSize(m_SdlWindow, &ww, &wh);
+    const int pillW = 64;
+    const int pillH = 44;
+    const int left = (ww - pillW) / 2;
+    const int top = 6;
+    return localX >= left && localX <= left + pillW && localY >= top && localY <= top + pillH;
+}
+
+void QuickMenuController::setPillHovered(bool hovered)
+{
+    if (m_PillHovered != hovered) {
+        m_PillHovered = hovered;
+        emit pillHoveredChanged();
+    }
+}
+
+bool QuickMenuController::isMouseLocked() const
+{
+    if (m_Session == nullptr || m_Session->m_InputHandler == nullptr) {
+        return false;
+    }
+    return m_Session->m_InputHandler->isMouseLocked();
+}
+
+int QuickMenuController::bitrateKbps() const
+{
+    return m_Preferences != nullptr ? m_Preferences->bitrateKbps : 20000;
+}
+
+void QuickMenuController::setBitrateKbps(int kbps)
+{
+    if (m_Preferences == nullptr || m_Preferences->bitrateKbps == kbps) {
+        return;
+    }
+
+    m_Preferences->bitrateKbps = kbps;
+    m_Preferences->save();
+    emit bitrateChanged();
+}
+
+QString QuickMenuController::resolutionText() const
+{
+    if (m_Preferences == nullptr) {
+        return QStringLiteral("1920x1080");
+    }
+    return QStringLiteral("%1x%2").arg(m_Preferences->width).arg(m_Preferences->height);
+}
+
+int QuickMenuController::targetFps() const
+{
+    return m_Preferences != nullptr ? m_Preferences->fps : 60;
+}
+
+int QuickMenuController::activeGamepads() const
+{
+    return SDL_NumJoysticks();
+}
+
+void QuickMenuController::updateStats(double fps, double bandwidthMbps, double latencyMs, double packetLossPercent)
+{
+    m_CurrentFps = fps;
+    m_CurrentBandwidthMbps = bandwidthMbps;
+    m_CurrentLatencyMs = latencyMs;
+    m_CurrentPacketLoss = packetLossPercent;
+
+    if (packetLossPercent < 1.0 && latencyMs < 40.0) {
+        m_ConnectionStatus = QStringLiteral("Great");
+        m_ConnectionStatusColor = QStringLiteral("#4ADE80");
+    } else if (packetLossPercent < 5.0 && latencyMs < 80.0) {
+        m_ConnectionStatus = QStringLiteral("Good");
+        m_ConnectionStatusColor = QStringLiteral("#FACC15");
+    } else {
+        m_ConnectionStatus = QStringLiteral("Poor");
+        m_ConnectionStatusColor = QStringLiteral("#F87171");
+    }
+
+    auto pushSample = [](QVariantList& list, double value) {
+        if (list.size() >= MAX_STATS_SAMPLES) {
+            list.removeFirst();
+        }
+        list.append(value);
+    };
+
+    pushSample(m_FpsHistory, fps);
+    pushSample(m_BandwidthHistory, bandwidthMbps);
+    pushSample(m_LatencyHistory, latencyMs);
+    pushSample(m_PacketLossHistory, packetLossPercent);
+
+    emit statsUpdated();
+}
+
+void QuickMenuController::toggleMenu()
+{
+    m_MenuVisible = !m_MenuVisible;
+
+    if (m_MenuVisible) {
+        if (m_Session != nullptr && m_Session->m_InputHandler != nullptr) {
+            m_WasCaptureActive = m_Session->m_InputHandler->isCaptureActive();
+            m_Session->m_InputHandler->setCaptureActive(false);
+        }
+        updateOverlayVisibility();
+    } else {
+        // Hide the overlay FIRST, then restore focus to the SDL window before re-capturing
+        updateOverlayVisibility();
+        if (m_SdlWindow != nullptr) {
+            SDL_RaiseWindow(m_SdlWindow);
+        }
+        if (m_WasCaptureActive && m_Session != nullptr && m_Session->m_InputHandler != nullptr) {
+            m_Session->m_InputHandler->setCaptureActive(true);
+            QTimer::singleShot(50, this, [this]() {
+                if (!m_MenuVisible && m_Session != nullptr && m_Session->m_InputHandler != nullptr) {
+                    if (m_SdlWindow != nullptr) {
+                        SDL_RaiseWindow(m_SdlWindow);
+                    }
+                    m_Session->m_InputHandler->setCaptureActive(true);
+                }
+            });
+        }
+    }
+
+    emit menuVisibleChanged();
+    emit stateChanged();
+}
+
+void QuickMenuController::closeMenu()
+{
+    if (m_MenuVisible) {
+        toggleMenu();
+    }
+}
+
+void QuickMenuController::toggleFullscreen()
+{
+    if (m_Session != nullptr) {
+        closeMenu();
+        m_Session->toggleFullscreen();
+        emit stateChanged();
+    }
+}
+
+void QuickMenuController::toggleMouseLock()
+{
+    if (m_Session != nullptr && m_Session->m_InputHandler != nullptr) {
+        bool nextLocked = !m_Session->m_InputHandler->isMouseLocked();
+        m_Session->m_InputHandler->setMouseLockEnabled(nextLocked);
+        // Keep capture active after closing menu so Windows stays controllable
+        // (in unlocked mode, absolute free-cursor mode keeps the OS cursor visible & untrapped)
+        m_WasCaptureActive = true;
+        emit stateChanged();
+    }
+}
+
+void QuickMenuController::restartStream()
+{
+    if (m_Session != nullptr) {
+        m_MenuVisible = false;
+        if (m_MenuView != nullptr) m_MenuView->hide();
+        if (m_PillView != nullptr) m_PillView->hide();
+
+        int wx = 0, wy = 0, ww = 1280, wh = 720;
+        bool wasFull = isFullscreen();
+        if (m_SdlWindow != nullptr) {
+            SDL_GetWindowPosition(m_SdlWindow, &wx, &wy);
+            SDL_GetWindowSize(m_SdlWindow, &ww, &wh);
+        }
+
+        // Wait 100ms so the OS composites a clean desktop frame without the Quick Menu
+        QTimer::singleShot(100, this, [this, wx, wy, ww, wh, wasFull]() {
+            if (m_Session == nullptr) {
+                return;
+            }
+
+            QString imgPath = QStandardPaths::writableLocation(QStandardPaths::TempLocation) + QStringLiteral("/orcraft_restart_frame.png");
+            QScreen* screen = QGuiApplication::primaryScreen();
+            if (screen != nullptr) {
+                QPixmap shot = screen->grabWindow(0, wx, wy, ww, wh);
+                if (!shot.isNull()) {
+                    QImage img = shot.toImage();
+                    QImage small = img.scaled(qMax(1, img.width() / 16), qMax(1, img.height() / 16), Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+                    QImage blurred = small.scaled(img.size(), Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+                    blurred.save(imgPath, "PNG");
+                }
+            }
+
+            hideRestartOverlay();
+            s_RestartView = new QQuickView();
+            s_RestartView->setColor(Qt::black);
+            s_RestartView->setFlags(Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::Tool);
+            s_RestartView->setResizeMode(QQuickView::SizeRootObjectToView);
+            s_RestartView->setSource(QUrl(QStringLiteral("qrc:/gui/RestartOverlay.qml")));
+            if (s_RestartView->rootObject() != nullptr) {
+                s_RestartView->rootObject()->setProperty("frameSource", QUrl::fromLocalFile(imgPath).toString());
+            }
+            if (wasFull && screen != nullptr) {
+                s_RestartView->setGeometry(screen->geometry());
+            } else {
+                s_RestartView->setGeometry(wx, wy, ww, wh);
+            }
+            s_RestartView->show();
+            s_RestartView->raise();
+
+            m_Session->requestRestart();
+        });
+    }
+}
+
+void QuickMenuController::quitStream()
+{
+    if (m_Session != nullptr) {
+        closeMenu();
+        SDL_Event event;
+        event.type = SDL_QUIT;
+        SDL_PushEvent(&event);
+    }
+}
+
+void QuickMenuController::shutdownHost()
+{
+    // Send Windows Quick Link menu (Win + X), then U, then U to shut down Windows host
+    closeMenu();
+    LiSendKeyboardEvent(0x58, KEY_ACTION_DOWN, MODIFIER_META); // Win + X
+    LiSendKeyboardEvent(0x58, KEY_ACTION_UP, MODIFIER_META);
+    QTimer::singleShot(350, this, []() {
+        LiSendKeyboardEvent(0x55, KEY_ACTION_DOWN, 0); // U
+        LiSendKeyboardEvent(0x55, KEY_ACTION_UP, 0);
+    });
+    QTimer::singleShot(650, this, []() {
+        LiSendKeyboardEvent(0x55, KEY_ACTION_DOWN, 0); // U
+        LiSendKeyboardEvent(0x55, KEY_ACTION_UP, 0);
+    });
+}

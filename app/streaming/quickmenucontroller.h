@@ -1,0 +1,121 @@
+#pragma once
+
+#include <QObject>
+#include <QQuickView>
+#include <QVariantList>
+#include <QString>
+
+#include "SDL_compat.h"
+
+class Session;
+class StreamingPreferences;
+
+class QuickMenuController : public QObject
+{
+    Q_OBJECT
+
+    Q_PROPERTY(bool menuVisible READ menuVisible NOTIFY menuVisibleChanged)
+    Q_PROPERTY(bool pillHovered READ pillHovered NOTIFY pillHoveredChanged)
+    Q_PROPERTY(bool showQuickMenuIcon READ showQuickMenuIcon WRITE setShowQuickMenuIcon NOTIFY showQuickMenuIconChanged)
+    Q_PROPERTY(bool isMacOS READ isMacOS CONSTANT)
+    Q_PROPERTY(bool isFullscreen READ isFullscreen NOTIFY stateChanged)
+    Q_PROPERTY(bool isMouseLocked READ isMouseLocked NOTIFY stateChanged)
+    Q_PROPERTY(int bitrateKbps READ bitrateKbps WRITE setBitrateKbps NOTIFY bitrateChanged)
+    Q_PROPERTY(QString resolutionText READ resolutionText CONSTANT)
+    Q_PROPERTY(int targetFps READ targetFps CONSTANT)
+    Q_PROPERTY(int activeGamepads READ activeGamepads NOTIFY stateChanged)
+
+    // Live stats
+    Q_PROPERTY(QString connectionStatus READ connectionStatus NOTIFY statsUpdated)
+    Q_PROPERTY(QString connectionStatusColor READ connectionStatusColor NOTIFY statsUpdated)
+    Q_PROPERTY(double currentFps READ currentFps NOTIFY statsUpdated)
+    Q_PROPERTY(double currentBandwidthMbps READ currentBandwidthMbps NOTIFY statsUpdated)
+    Q_PROPERTY(double currentLatencyMs READ currentLatencyMs NOTIFY statsUpdated)
+    Q_PROPERTY(double currentPacketLoss READ currentPacketLoss NOTIFY statsUpdated)
+    Q_PROPERTY(QVariantList fpsHistory READ fpsHistory NOTIFY statsUpdated)
+    Q_PROPERTY(QVariantList bandwidthHistory READ bandwidthHistory NOTIFY statsUpdated)
+    Q_PROPERTY(QVariantList latencyHistory READ latencyHistory NOTIFY statsUpdated)
+    Q_PROPERTY(QVariantList packetLossHistory READ packetLossHistory NOTIFY statsUpdated)
+
+public:
+    explicit QuickMenuController(Session* session, SDL_Window* sdlWindow, StreamingPreferences* prefs, QObject* parent = nullptr);
+    ~QuickMenuController();
+
+    void initialize();
+    void shutdown();
+    static void hideRestartOverlay();
+    void syncWindowGeometry();
+    bool isPillHit(int localX, int localY) const;
+
+    bool menuVisible() const { return m_MenuVisible; }
+    bool pillHovered() const { return m_PillHovered; }
+    void setPillHovered(bool hovered);
+    bool showQuickMenuIcon() const;
+    void setShowQuickMenuIcon(bool show);
+
+    bool isMacOS() const;
+    bool isFullscreen() const;
+    bool isMouseLocked() const;
+    int bitrateKbps() const;
+    void setBitrateKbps(int kbps);
+    QString resolutionText() const;
+    int targetFps() const;
+    int activeGamepads() const;
+
+    QString connectionStatus() const { return m_ConnectionStatus; }
+    QString connectionStatusColor() const { return m_ConnectionStatusColor; }
+    double currentFps() const { return m_CurrentFps; }
+    double currentBandwidthMbps() const { return m_CurrentBandwidthMbps; }
+    double currentLatencyMs() const { return m_CurrentLatencyMs; }
+    double currentPacketLoss() const { return m_CurrentPacketLoss; }
+    QVariantList fpsHistory() const { return m_FpsHistory; }
+    QVariantList bandwidthHistory() const { return m_BandwidthHistory; }
+    QVariantList latencyHistory() const { return m_LatencyHistory; }
+    QVariantList packetLossHistory() const { return m_PacketLossHistory; }
+
+    void updateStats(double fps, double bandwidthMbps, double latencyMs, double packetLossPercent);
+
+    Q_INVOKABLE void toggleMenu();
+    Q_INVOKABLE void closeMenu();
+    Q_INVOKABLE void toggleFullscreen();
+    Q_INVOKABLE void toggleMouseLock();
+    Q_INVOKABLE void restartStream();
+    Q_INVOKABLE void quitStream();
+    Q_INVOKABLE void shutdownHost();
+
+signals:
+    void menuVisibleChanged();
+    void pillHoveredChanged();
+    void showQuickMenuIconChanged();
+    void stateChanged();
+    void bitrateChanged();
+    void statsUpdated();
+
+private:
+    void updateOverlayVisibility();
+
+    Session* m_Session;
+    SDL_Window* m_SdlWindow;
+    StreamingPreferences* m_Preferences;
+
+    QQuickView* m_PillView = nullptr;
+    QQuickView* m_MenuView = nullptr;
+    static QQuickView* s_RestartView;
+
+    bool m_MenuVisible = false;
+    bool m_PillHovered = false;
+    bool m_WasCaptureActive = false;
+
+    QString m_ConnectionStatus = QStringLiteral("Great");
+    QString m_ConnectionStatusColor = QStringLiteral("#4ADE80");
+    double m_CurrentFps = 0.0;
+    double m_CurrentBandwidthMbps = 0.0;
+    double m_CurrentLatencyMs = 0.0;
+    double m_CurrentPacketLoss = 0.0;
+
+    static constexpr int MAX_STATS_SAMPLES = 60;
+    QVariantList m_FpsHistory;
+    QVariantList m_BandwidthHistory;
+    QVariantList m_LatencyHistory;
+    QVariantList m_PacketLossHistory;
+};

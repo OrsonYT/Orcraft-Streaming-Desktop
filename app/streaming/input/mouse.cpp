@@ -1,4 +1,5 @@
 #include "input.h"
+#include "streaming/session.h"
 
 #include <Limelight.h>
 #include "SDL_compat.h"
@@ -34,8 +35,20 @@ void SdlInputHandler::handleMouseButtonEvent(SDL_MouseButtonEvent* event)
         // Ignore synthetic mouse events
         return;
     }
+    else if (event->button == SDL_BUTTON_LEFT &&
+             Session::get() != nullptr &&
+             (Session::get()->isQuickMenuPillHit(event->x, event->y) ||
+              (!m_AbsoluteMouseMode && m_VirtualMouseX >= 0 &&
+               Session::get()->isQuickMenuPillHit((int)m_VirtualMouseX, (int)m_VirtualMouseY)))) {
+        if (event->state == SDL_PRESSED) {
+            Session::get()->setQuickMenuPillHovered(false);
+            Session::get()->toggleQuickMenu();
+        }
+        return;
+    }
     else if (!isCaptureActive()) {
-        if (event->button == SDL_BUTTON_LEFT && event->state == SDL_RELEASED &&
+        if (!m_MouseLockDisabledByUser &&
+                event->button == SDL_BUTTON_LEFT && event->state == SDL_RELEASED &&
                 isMouseInVideoRegion(event->x, event->y)) {
             // Capture the mouse again if clicked when unbound.
             // We start capture on left button released instead of
@@ -172,9 +185,40 @@ void SdlInputHandler::handleMouseMotionEvent(SDL_MouseMotionEvent* event)
         }
 
         m_MouseWasInVideoRegion = mouseInVideoRegion;
+        m_VirtualMouseX = x + dst.x;
+        m_VirtualMouseY = y + dst.y;
+        if (Session::get() != nullptr) {
+            Session::get()->setQuickMenuPillHovered(
+                Session::get()->isQuickMenuPillHit((int)m_VirtualMouseX, (int)m_VirtualMouseY));
+        }
     }
     else {
-        LiSendMouseMoveEvent(xrel, yrel);
+        int windowWidth = 0, windowHeight = 0;
+        SDL_GetWindowSize(m_Window, &windowWidth, &windowHeight);
+        if (windowWidth > 0 && windowHeight > 0 && m_StreamWidth > 0 && m_StreamHeight > 0) {
+            if (m_VirtualMouseX < 0 || m_VirtualMouseY < 0) {
+                m_VirtualMouseX = windowWidth / 2.0;
+                m_VirtualMouseY = windowHeight / 2.0;
+            }
+            m_VirtualMouseX = qMin(qMax(m_VirtualMouseX + xrel, 0.0), (double)windowWidth);
+            m_VirtualMouseY = qMin(qMax(m_VirtualMouseY + yrel, 0.0), (double)windowHeight);
+
+            SDL_Rect src = { 0, 0, m_StreamWidth, m_StreamHeight };
+            SDL_Rect dst = { 0, 0, windowWidth, windowHeight };
+            StreamUtils::scaleSourceToDestinationSurface(&src, &dst);
+
+            int hostX = qMin(qMax((int)m_VirtualMouseX - dst.x, 0), dst.w);
+            int hostY = qMin(qMax((int)m_VirtualMouseY - dst.y, 0), dst.h);
+            LiSendMousePositionEvent((short)hostX, (short)hostY, (short)dst.w, (short)dst.h);
+
+            if (Session::get() != nullptr) {
+                Session::get()->setQuickMenuPillHovered(
+                    Session::get()->isQuickMenuPillHit((int)m_VirtualMouseX, (int)m_VirtualMouseY));
+            }
+        }
+        else {
+            LiSendMouseMoveEvent(xrel, yrel);
+        }
     }
 }
 

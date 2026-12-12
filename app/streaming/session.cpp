@@ -1,4 +1,5 @@
 #include "session.h"
+#include "quickmenucontroller.h"
 #include "settings/streamingpreferences.h"
 #include "streaming/streamutils.h"
 #include "backend/richpresencemanager.h"
@@ -1989,6 +1990,10 @@ void Session::exec()
     // Toggle the stats overlay if requested by the user
     m_OverlayManager.setOverlayState(Overlay::OverlayDebug, m_Preferences->showPerformanceOverlay);
 
+    // Initialize Quick Menu overlay
+    m_QuickMenuController = new QuickMenuController(this, m_Window, m_Preferences);
+    m_QuickMenuController->initialize();
+
     // Switch to async logging mode when we enter the SDL loop
     StreamUtils::enterAsyncLoggingMode();
 
@@ -2006,10 +2011,12 @@ void Session::exec()
         // NB: This behavior was introduced in SDL 2.0.16, but had a few critical
         // issues that could cause indefinite timeouts, delayed joystick detection,
         // and other problems.
-        if (!SDL_WaitEventTimeout(&event, 1000)) {
+        if (!SDL_WaitEventTimeout(&event, 16)) {
             presence.runCallbacks();
+            QCoreApplication::processEvents();
             continue;
         }
+        QCoreApplication::processEvents();
 #else
         // We explicitly use SDL_PollEvent() and SDL_Delay() because
         // SDL_WaitEvent() has an internal SDL_Delay(10) inside which
@@ -2031,6 +2038,11 @@ void Session::exec()
         case SDL_QUIT:
             SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
                         "Quit event received");
+            if (m_QuickMenuController != nullptr) {
+                m_QuickMenuController->shutdown();
+                delete m_QuickMenuController;
+                m_QuickMenuController = nullptr;
+            }
             goto DispatchDeferredCleanup;
 
         case SDL_USEREVENT:
@@ -2077,6 +2089,9 @@ void Session::exec()
             // Early handling of some events
             switch (event.window.event) {
             case SDL_WINDOWEVENT_FOCUS_LOST:
+                if (m_QuickMenuController != nullptr && m_QuickMenuController->menuVisible()) {
+                    break;
+                }
                 if (m_Preferences->muteOnFocusLoss) {
                     m_AudioMuted = true;
                 }
@@ -2408,4 +2423,47 @@ DispatchDeferredCleanup:
     // When it is complete, it will release our s_ActiveSessionSemaphore
     // reference.
     QThreadPool::globalInstance()->start(new DeferredSessionCleanupTask(this));
+}
+
+void Session::toggleQuickMenu()
+{
+    if (m_QuickMenuController != nullptr) {
+        m_QuickMenuController->toggleMenu();
+    }
+}
+
+bool Session::isQuickMenuPillHit(int x, int y) const
+{
+    return m_QuickMenuController != nullptr && m_QuickMenuController->isPillHit(x, y);
+}
+
+void Session::setQuickMenuPillHovered(bool hovered)
+{
+    if (m_QuickMenuController != nullptr) {
+        m_QuickMenuController->setPillHovered(hovered);
+    }
+}
+
+void Session::requestRestart()
+{
+    m_ShouldRestart = true;
+    SDL_Event event;
+    event.type = SDL_QUIT;
+    SDL_PushEvent(&event);
+}
+
+Session* Session::createRestartSession()
+{
+    return new Session(m_Computer, m_App);
+}
+
+void Session::updateQuickMenuStats(double fps, double bandwidthMbps, double latencyMs, double packetLossPercent)
+{
+    if (m_QuickMenuController != nullptr) {
+        QMetaObject::invokeMethod(m_QuickMenuController, [this, fps, bandwidthMbps, latencyMs, packetLossPercent]() {
+            if (m_QuickMenuController != nullptr) {
+                m_QuickMenuController->updateStats(fps, bandwidthMbps, latencyMs, packetLossPercent);
+            }
+        }, Qt::QueuedConnection);
+    }
 }

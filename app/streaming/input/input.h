@@ -91,6 +91,28 @@ public:
 
     ~SdlInputHandler();
 
+    bool isMouseLocked() const { return !m_MouseLockDisabledByUser && !m_AbsoluteMouseMode; }
+    void setMouseLockEnabled(bool enabled) {
+        bool wasCapturing = isCaptureActive();
+        if (wasCapturing) {
+            setCaptureActive(false);
+        }
+        m_MouseLockDisabledByUser = !enabled;
+        if (!enabled) {
+            // Unlocked: free OS cursor visible, Windows cursor follows it, no trapping
+            m_AbsoluteMouseMode = true;
+            m_MouseCursorCapturedVisibilityState = SDL_ENABLE;
+            m_PointerRegionLockActive = false;
+        } else {
+            // Locked: relative mouse mode anchored to the stream window
+            m_AbsoluteMouseMode = false;
+            m_MouseCursorCapturedVisibilityState = SDL_DISABLE;
+        }
+        if (wasCapturing) {
+            setCaptureActive(true);
+        }
+    }
+
     void setWindow(SDL_Window* window);
 
     void handleKeyEvent(SDL_KeyboardEvent* event);
@@ -218,6 +240,9 @@ private:
     bool m_PendingMouseButtonsAllUpOnVideoRegionLeave;
     bool m_PointerRegionLockActive;
     bool m_PointerRegionLockToggledByUser;
+    bool m_MouseLockDisabledByUser = false;
+    double m_VirtualMouseX = -1.0;
+    double m_VirtualMouseY = -1.0;
 
     int m_GamepadMask;
     GamepadState m_GamepadState[MAX_GAMEPADS];

@@ -123,8 +123,7 @@ void QuickMenuController::syncWindowGeometry()
     if (m_PillView != nullptr) {
         const int pillW = 44;
         const int pillH = 44;
-        const int topOffset = isFullscreen() ? (topSafeInset() + 10) : 10;
-        m_PillView->setGeometry(wx + (ww - pillW) / 2, wy + topOffset, pillW, pillH);
+        m_PillView->setGeometry(wx + (ww - pillW) / 2, wy + 10, pillW, pillH);
     }
 
     if (m_MenuView != nullptr) {
@@ -229,7 +228,7 @@ bool QuickMenuController::isPillHit(int localX, int localY) const
     const int pillW = 64;
     const int pillH = 44;
     const int left = (ww - pillW) / 2;
-    const int top = (isFullscreen() ? topSafeInset() : 0) + 6;
+    const int top = 6;
     return localX >= left && localX <= left + pillW && localY >= top && localY <= top + pillH;
 }
 

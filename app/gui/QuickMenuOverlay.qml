@@ -360,6 +360,34 @@ Item {
                                         onToggled: quickMenu.toggleMouseLock()
                                     }
                                 }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: Math.round(16 * root.uiScale)
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: Math.round(4 * root.uiScale)
+                                        Text {
+                                            text: "Discord Rich Presence"
+                                            color: "#FFFFFF"
+                                            font.pixelSize: Math.round(15 * root.uiScale)
+                                            font.weight: Font.Medium
+                                        }
+                                        Text {
+                                            text: "Affiche votre session Orcraft Streaming sur votre profil Discord (effectif au prochain lancement)."
+                                            color: "#94A3B8"
+                                            font.pixelSize: Math.round(12 * root.uiScale)
+                                            wrapMode: Text.WordWrap
+                                            Layout.fillWidth: true
+                                        }
+                                    }
+
+                                    Switch {
+                                        checked: quickMenu.richPresence
+                                        onToggled: quickMenu.richPresence = checked
+                                    }
+                                }
                             }
                         }
 

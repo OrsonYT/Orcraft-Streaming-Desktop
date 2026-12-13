@@ -30,6 +30,7 @@ class QuickMenuController : public QObject
 
     // Orcraft Clipboard, Mic, Camera & Controllers
     Q_PROPERTY(bool clipboardSync READ clipboardSync WRITE setClipboardSync NOTIFY mediaSettingsChanged)
+    Q_PROPERTY(bool richPresence READ richPresence WRITE setRichPresence NOTIFY mediaSettingsChanged)
     Q_PROPERTY(bool micPassthrough READ micPassthrough WRITE setMicPassthrough NOTIFY mediaSettingsChanged)
     Q_PROPERTY(QString micDeviceId READ micDeviceId WRITE setMicDeviceId NOTIFY mediaSettingsChanged)
     Q_PROPERTY(QString micStatusText READ micStatusText NOTIFY mediaStatusChanged)
@@ -84,6 +85,8 @@ public:
 
     bool clipboardSync() const;
     void setClipboardSync(bool enabled);
+    bool richPresence() const;
+    void setRichPresence(bool enabled);
     bool micPassthrough() const;
     void setMicPassthrough(bool enabled);
     QString micDeviceId() const;

@@ -505,6 +505,21 @@ void QuickMenuController::setClipboardSync(bool enabled)
     emit mediaSettingsChanged();
 }
 
+bool QuickMenuController::richPresence() const
+{
+    return m_Preferences != nullptr ? m_Preferences->richPresence : true;
+}
+
+void QuickMenuController::setRichPresence(bool enabled)
+{
+    if (m_Preferences == nullptr || m_Preferences->richPresence == enabled) {
+        return;
+    }
+    m_Preferences->richPresence = enabled;
+    m_Preferences->save();
+    emit mediaSettingsChanged();
+}
+
 bool QuickMenuController::micPassthrough() const
 {
     return m_Preferences != nullptr ? m_Preferences->micPassthrough : false;

@@ -13,7 +13,7 @@ RichPresenceManager::RichPresenceManager(StreamingPreferences& prefs, QString ga
         handlers.ready = discordReady;
         handlers.disconnected = discordDisconnected;
         handlers.errored = discordErrored;
-        Discord_Initialize("594668102021677159", &handlers, 0, nullptr);
+        Discord_Initialize("1581755789444391045", &handlers, 0, nullptr);
         m_DiscordActive = true;
     }
 
@@ -21,9 +21,11 @@ RichPresenceManager::RichPresenceManager(StreamingPreferences& prefs, QString ga
         QByteArray stateStr = (QString("Streaming ") + gameName).toUtf8();
 
         DiscordRichPresence discordPresence = {};
+        discordPresence.details = "Orcraft Streaming";
         discordPresence.state = stateStr.data();
         discordPresence.startTimestamp = time(nullptr);
         discordPresence.largeImageKey = "icon";
+        discordPresence.largeImageText = "Orcraft Streaming";
         Discord_UpdatePresence(&discordPresence);
     }
 #else

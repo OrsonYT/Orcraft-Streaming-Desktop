@@ -19,8 +19,15 @@ void macConfigureQuickMenuOverlayWindow(WId winId, bool fullscreenCover)
     [window setHasShadow:NO];
 
     NSWindowCollectionBehavior behavior = [window collectionBehavior];
+    behavior &= ~(NSWindowCollectionBehaviorMoveToActiveSpace |
+                  NSWindowCollectionBehaviorFullScreenPrimary |
+                  NSWindowCollectionBehaviorFullScreenNone);
     behavior |= NSWindowCollectionBehaviorCanJoinAllSpaces | NSWindowCollectionBehaviorFullScreenAuxiliary;
-    [window setCollectionBehavior:behavior];
+    @try {
+        [window setCollectionBehavior:behavior];
+    } @catch (NSException*) {
+        // Fallback safely if AppKit rejects any combination
+    }
 
     // Float above the macOS menu bar & notch while staying inside the current fullscreen Space
     [window setLevel:NSMainMenuWindowLevel + 2];

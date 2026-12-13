@@ -318,6 +318,47 @@ Item {
                                 onClicked: quickMenu.toggleFullscreen()
                             }
 
+                            RowLayout {
+                                spacing: Math.round(12 * root.uiScale)
+
+                                Text {
+                                    text: "Mise à l'échelle Windows :"
+                                    color: "#CBD5E1"
+                                    font.pixelSize: Math.round(15 * root.uiScale)
+                                }
+
+                                ComboBox {
+                                    id: qmWinScaleCombo
+                                    textRole: "text"
+                                    model: ListModel {
+                                        id: qmWinScaleModel
+                                        ListElement { text: "Auto (Ne pas modifier)"; val: 0 }
+                                        ListElement { text: "100%"; val: 100 }
+                                        ListElement { text: "125%"; val: 125 }
+                                        ListElement { text: "150%"; val: 150 }
+                                        ListElement { text: "175%"; val: 175 }
+                                        ListElement { text: "200%"; val: 200 }
+                                        ListElement { text: "225%"; val: 225 }
+                                        ListElement { text: "250%"; val: 250 }
+                                        ListElement { text: "300%"; val: 300 }
+                                    }
+                                    Component.onCompleted: {
+                                        if (!quickMenu) return
+                                        for (var i = 0; i < qmWinScaleModel.count; i++) {
+                                            if (qmWinScaleModel.get(i).val === quickMenu.windowsDisplayScale) {
+                                                currentIndex = i
+                                                break
+                                            }
+                                        }
+                                    }
+                                    onActivated: {
+                                        if (quickMenu) {
+                                            quickMenu.windowsDisplayScale = qmWinScaleModel.get(currentIndex).val
+                                        }
+                                    }
+                                }
+                            }
+
                             Item { Layout.fillHeight: true }
                         }
 

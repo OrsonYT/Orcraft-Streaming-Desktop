@@ -21,6 +21,7 @@ class QuickMenuController : public QObject
     Q_PROPERTY(bool isFullscreen READ isFullscreen NOTIFY stateChanged)
     Q_PROPERTY(bool isMouseLocked READ isMouseLocked NOTIFY stateChanged)
     Q_PROPERTY(int bitrateKbps READ bitrateKbps WRITE setBitrateKbps NOTIFY bitrateChanged)
+    Q_PROPERTY(int windowsDisplayScale READ windowsDisplayScale WRITE setWindowsDisplayScale NOTIFY windowsDisplayScaleChanged)
     Q_PROPERTY(QString resolutionText READ resolutionText CONSTANT)
     Q_PROPERTY(int targetFps READ targetFps CONSTANT)
     Q_PROPERTY(int activeGamepads READ activeGamepads NOTIFY stateChanged)
@@ -58,6 +59,8 @@ public:
     bool isMouseLocked() const;
     int bitrateKbps() const;
     void setBitrateKbps(int kbps);
+    int windowsDisplayScale() const;
+    void setWindowsDisplayScale(int scalePercent);
     QString resolutionText() const;
     int targetFps() const;
     int activeGamepads() const;
@@ -88,6 +91,7 @@ signals:
     void pillHoveredChanged();
     void showQuickMenuIconChanged();
     void stateChanged();
+    void windowsDisplayScaleChanged();
     void bitrateChanged();
     void statsUpdated();
 

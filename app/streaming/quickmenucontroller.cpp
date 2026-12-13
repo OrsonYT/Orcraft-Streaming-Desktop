@@ -1,11 +1,13 @@
 #include "quickmenucontroller.h"
 #include "session.h"
 #include "settings/streamingpreferences.h"
+#include "backend/nvhttp.h"
 
 #include <QQmlContext>
 #include <QQuickItem>
 #include <QColor>
 #include <QTimer>
+#include <QThreadPool>
 #include <QGuiApplication>
 #include <QScreen>
 #include <QPixmap>
@@ -203,6 +205,32 @@ bool QuickMenuController::isMouseLocked() const
 int QuickMenuController::bitrateKbps() const
 {
     return m_Preferences != nullptr ? m_Preferences->bitrateKbps : 20000;
+}
+
+int QuickMenuController::windowsDisplayScale() const
+{
+    return m_Preferences != nullptr ? m_Preferences->windowsDisplayScale : 0;
+}
+
+void QuickMenuController::setWindowsDisplayScale(int scalePercent)
+{
+    if (m_Preferences == nullptr) {
+        return;
+    }
+    if (m_Preferences->windowsDisplayScale != scalePercent) {
+        m_Preferences->windowsDisplayScale = scalePercent;
+        m_Preferences->save();
+        emit windowsDisplayScaleChanged();
+    }
+    if (m_Session != nullptr && m_Session->m_Computer != nullptr) {
+        NvComputer* computer = m_Session->m_Computer;
+        int w = m_Session->m_StreamConfig.width;
+        int h = m_Session->m_StreamConfig.height;
+        QThreadPool::globalInstance()->start([computer, w, h, scalePercent]() {
+            NvHTTP http(computer);
+            http.applyOrcraftDisplaySettings(w, h, scalePercent);
+        });
+    }
 }
 
 void QuickMenuController::setBitrateKbps(int kbps)

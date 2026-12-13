@@ -417,6 +417,7 @@ macx {
         streaming/video/ffmpeg-renderers/vt_avsamplelayer.mm \
         streaming/video/ffmpeg-renderers/vt_metal.mm \
         streaming/quickmenu_mac.mm
+    LIBS += -framework CoreImage
 
     HEADERS += \
         streaming/video/ffmpeg-renderers/vt.h

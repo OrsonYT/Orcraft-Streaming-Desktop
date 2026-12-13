@@ -20,6 +20,8 @@
 #ifdef Q_OS_DARWIN
 extern void macRequestCameraPermission(std::function<void(bool)> callback);
 extern void macRequestMicrophonePermission(std::function<void(bool)> callback);
+extern bool macStartCameraCapture(const std::string& preferredNameOrId, std::function<void(const uint8_t*, size_t)> onJpegFrame);
+extern void macStopCameraCapture();
 #endif
 
 OrcraftMediaBridge::OrcraftMediaBridge(NvComputer* computer, StreamingPreferences* prefs, QObject* parent)
@@ -412,6 +414,32 @@ void OrcraftMediaBridge::startCamInternal()
                         }
                     }
                 }
+#ifdef Q_OS_DARWIN
+                std::string preferredName = selected.isNull() ? std::string() : selected.description().toStdString();
+                NvComputer* computer = self->m_Computer;
+                bool started = macStartCameraCapture(preferredName, [self, computer](const uint8_t* data, size_t len) {
+                    if (!self || !self->m_Started || computer == nullptr || data == nullptr || len == 0) {
+                        return;
+                    }
+                    if (self->m_CamFrameInFlight.exchange(true)) {
+                        return;
+                    }
+                    QByteArray jpeg(reinterpret_cast<const char*>(data), static_cast<int>(len));
+                    QThreadPool::globalInstance()->start([self, computer, jpeg]() {
+                        NvHTTP http(computer);
+                        http.sendOrcraftCamFrame(jpeg);
+                        if (self) {
+                            self->m_CamFrameInFlight.store(false);
+                        }
+                    });
+                });
+                if (started) {
+                    self->m_CamStatusText = QStringLiteral("Actif → Orcraft Streaming Camera");
+                } else {
+                    self->m_CamStatusText = QStringLiteral("Impossible d'ouvrir la caméra macOS");
+                }
+                emit self->statusChanged();
+#else
                 if (selected.isNull()) {
                     self->m_CamStatusText = QStringLiteral("Aucune caméra détectée sur cet appareil");
                     emit self->statusChanged();
@@ -428,6 +456,7 @@ void OrcraftMediaBridge::startCamInternal()
                 self->m_Camera->start();
                 self->m_CamStatusText = QStringLiteral("Actif → Orcraft Streaming Camera");
                 emit self->statusChanged();
+#endif
             };
 
 #ifdef Q_OS_DARWIN
@@ -495,6 +524,9 @@ void OrcraftMediaBridge::onVideoFrameChanged(const QVideoFrame& frame)
 
 void OrcraftMediaBridge::stopCamInternal(bool notifyHost)
 {
+#ifdef Q_OS_DARWIN
+    macStopCameraCapture();
+#endif
     if (m_Camera) {
         m_Camera->stop();
         m_Camera->deleteLater();

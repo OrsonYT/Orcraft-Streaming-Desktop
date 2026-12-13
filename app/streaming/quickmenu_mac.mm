@@ -1,0 +1,66 @@
+#import <Cocoa/Cocoa.h>
+#import <AVFoundation/AVFoundation.h>
+#include <QtGui/qwindowdefs.h>
+#include <functional>
+
+void macConfigureQuickMenuOverlayWindow(WId winId, bool fullscreenCover)
+{
+    NSView* view = reinterpret_cast<NSView*>(winId);
+    if (!view) {
+        return;
+    }
+    NSWindow* window = [view window];
+    if (!window) {
+        return;
+    }
+
+    [window setOpaque:NO];
+    [window setBackgroundColor:[NSColor clearColor]];
+    [window setHasShadow:NO];
+
+    NSWindowCollectionBehavior behavior = [window collectionBehavior];
+    behavior |= NSWindowCollectionBehaviorCanJoinAllSpaces | NSWindowCollectionBehaviorFullScreenAuxiliary;
+    [window setCollectionBehavior:behavior];
+
+    // Float above the macOS menu bar & notch while staying inside the current fullscreen Space
+    [window setLevel:NSMainMenuWindowLevel + 2];
+
+    if (fullscreenCover) {
+        NSScreen* screen = [window screen] ?: [NSScreen mainScreen];
+        if (screen) {
+            [window setFrame:[screen frame] display:YES];
+        }
+    }
+}
+
+void macRequestCameraPermission(std::function<void(bool)> callback)
+{
+    AVAuthorizationStatus status = [AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeVideo];
+    if (status == AVAuthorizationStatusAuthorized) {
+        callback(true);
+        return;
+    }
+    if (status == AVAuthorizationStatusNotDetermined) {
+        [AVCaptureDevice requestAccessForMediaType:AVMediaTypeVideo completionHandler:^(BOOL granted) {
+            callback(granted == YES);
+        }];
+        return;
+    }
+    callback(false);
+}
+
+void macRequestMicrophonePermission(std::function<void(bool)> callback)
+{
+    AVAuthorizationStatus status = [AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeAudio];
+    if (status == AVAuthorizationStatusAuthorized) {
+        callback(true);
+        return;
+    }
+    if (status == AVAuthorizationStatusNotDetermined) {
+        [AVCaptureDevice requestAccessForMediaType:AVMediaTypeAudio completionHandler:^(BOOL granted) {
+            callback(granted == YES);
+        }];
+        return;
+    }
+    callback(false);
+}

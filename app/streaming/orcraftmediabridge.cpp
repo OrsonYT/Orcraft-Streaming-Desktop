@@ -15,6 +15,12 @@
 #include <QImage>
 #include <QHostInfo>
 #include <cstring>
+#include <functional>
+
+#ifdef Q_OS_DARWIN
+extern void macRequestCameraPermission(std::function<void(bool)> callback);
+extern void macRequestMicrophonePermission(std::function<void(bool)> callback);
+#endif
 
 OrcraftMediaBridge::OrcraftMediaBridge(NvComputer* computer, StreamingPreferences* prefs, QObject* parent)
     : QObject(parent),
@@ -389,38 +395,69 @@ void OrcraftMediaBridge::startCamInternal()
                 return;
             }
 
-            QCameraDevice selected = QMediaDevices::defaultVideoInput();
-            QByteArray wantedId = QByteArray::fromBase64(self->m_Preferences->camDeviceId.toUtf8());
-            if (!wantedId.isEmpty()) {
-                for (const QCameraDevice& dev : QMediaDevices::videoInputs()) {
-                    if (dev.id() == wantedId) {
-                        selected = dev;
-                        break;
-                    }
-                }
-            }
-            if (selected.isNull()) {
-                self->m_CamStatusText = QStringLiteral("Aucune caméra détectée sur cet appareil");
-                emit self->statusChanged();
-                return;
-            }
-
             self->m_CamPort = port;
             self->m_CamToken = token;
-            self->m_CamTcp = new QTcpSocket(self);
-            self->m_CamTcp->connectToHost(addr, port);
 
-            self->m_Camera = new QCamera(selected, self);
-            self->m_CaptureSession = new QMediaCaptureSession(self);
-            self->m_VideoSink = new QVideoSink(self);
-            connect(self->m_VideoSink, &QVideoSink::videoFrameChanged, self, &OrcraftMediaBridge::onVideoFrameChanged);
-            self->m_CaptureSession->setCamera(self->m_Camera);
-            self->m_CaptureSession->setVideoSink(self->m_VideoSink);
-            self->m_CamThrottle.start();
-            self->m_Camera->start();
+            auto beginCameraCapture = [self, addr, port]() {
+                if (!self || !self->m_Started || !self->m_Preferences || !self->m_Preferences->camPassthrough) {
+                    return;
+                }
+                QCameraDevice selected = QMediaDevices::defaultVideoInput();
+                QByteArray wantedId = QByteArray::fromBase64(self->m_Preferences->camDeviceId.toUtf8());
+                if (!wantedId.isEmpty()) {
+                    for (const QCameraDevice& dev : QMediaDevices::videoInputs()) {
+                        if (dev.id() == wantedId) {
+                            selected = dev;
+                            break;
+                        }
+                    }
+                }
+                if (selected.isNull()) {
+                    self->m_CamStatusText = QStringLiteral("Aucune caméra détectée sur cet appareil");
+                    emit self->statusChanged();
+                    return;
+                }
 
-            self->m_CamStatusText = QStringLiteral("Actif → Orcraft Streaming Camera");
+                self->m_CamTcp = new QTcpSocket(self);
+                connect(self->m_CamTcp, &QTcpSocket::connected, self, [self]() {
+                    self->m_CamStatusText = QStringLiteral("Actif → Orcraft Streaming Camera");
+                    emit self->statusChanged();
+                });
+                connect(self->m_CamTcp, &QAbstractSocket::errorOccurred, self, [self](QAbstractSocket::SocketError) {
+                    self->m_CamStatusText = QStringLiteral("Erreur connexion caméra vers le PC");
+                    emit self->statusChanged();
+                });
+                self->m_CamStatusText = QStringLiteral("Connexion à Orcraft Streaming Camera...");
+                emit self->statusChanged();
+                self->m_CamTcp->connectToHost(addr, port);
+
+                self->m_Camera = new QCamera(selected, self);
+                self->m_CaptureSession = new QMediaCaptureSession(self);
+                self->m_VideoSink = new QVideoSink(self);
+                connect(self->m_VideoSink, &QVideoSink::videoFrameChanged, self, &OrcraftMediaBridge::onVideoFrameChanged);
+                self->m_CaptureSession->setCamera(self->m_Camera);
+                self->m_CaptureSession->setVideoSink(self->m_VideoSink);
+                self->m_CamThrottle.start();
+                self->m_Camera->start();
+            };
+
+#ifdef Q_OS_DARWIN
+            self->m_CamStatusText = QStringLiteral("Demande d'autorisation caméra macOS...");
             emit self->statusChanged();
+            macRequestCameraPermission([self, beginCameraCapture](bool granted) {
+                QMetaObject::invokeMethod(self, [self, granted, beginCameraCapture]() {
+                    if (!self) return;
+                    if (!granted) {
+                        self->m_CamStatusText = QStringLiteral("Permission caméra refusée dans Réglages macOS");
+                        emit self->statusChanged();
+                        return;
+                    }
+                    beginCameraCapture();
+                }, Qt::QueuedConnection);
+            });
+#else
+            beginCameraCapture();
+#endif
         }, Qt::QueuedConnection);
     });
 }

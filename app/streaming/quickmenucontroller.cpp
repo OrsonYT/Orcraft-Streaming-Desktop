@@ -17,6 +17,10 @@
 #include <QUrl>
 #include <Limelight.h>
 
+#ifdef Q_OS_DARWIN
+extern void macConfigureQuickMenuOverlayWindow(WId winId, bool fullscreenCover);
+#endif
+
 QQuickView* QuickMenuController::s_RestartView = nullptr;
 
 QuickMenuController::QuickMenuController(Session* session, SDL_Window* sdlWindow, StreamingPreferences* prefs, QObject* parent)
@@ -44,15 +48,10 @@ void QuickMenuController::initialize()
         return;
     }
 
-    auto setupOverlayView = [this](const QUrl& qmlUrl, bool acceptFocus, bool isFullscreenBackdrop) -> QQuickView* {
+    auto setupOverlayView = [this](const QUrl& qmlUrl, bool acceptFocus) -> QQuickView* {
         QQuickView* view = new QQuickView();
         view->setColor(Qt::transparent);
-        Qt::WindowFlags flags = Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint;
-        if (isFullscreenBackdrop) {
-            flags |= Qt::BypassWindowManagerHint;
-        } else {
-            flags |= Qt::Tool;
-        }
+        Qt::WindowFlags flags = Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::Tool;
         if (!acceptFocus) {
             flags |= Qt::WindowDoesNotAcceptFocus;
         }
@@ -63,8 +62,8 @@ void QuickMenuController::initialize()
         return view;
     };
 
-    m_PillView = setupOverlayView(QUrl(QStringLiteral("qrc:/gui/QuickMenuPill.qml")), false, false);
-    m_MenuView = setupOverlayView(QUrl(QStringLiteral("qrc:/gui/QuickMenuOverlay.qml")), true, true);
+    m_PillView = setupOverlayView(QUrl(QStringLiteral("qrc:/gui/QuickMenuPill.qml")), false);
+    m_MenuView = setupOverlayView(QUrl(QStringLiteral("qrc:/gui/QuickMenuOverlay.qml")), true);
 
     if (m_Session != nullptr && m_Session->m_Computer != nullptr && m_MediaBridge == nullptr) {
         m_MediaBridge = new OrcraftMediaBridge(m_Session->m_Computer, m_Preferences, this);
@@ -137,6 +136,11 @@ void QuickMenuController::syncWindowGeometry()
         } else {
             m_MenuView->setGeometry(wx, wy, ww, wh);
         }
+#ifdef Q_OS_DARWIN
+        if (m_MenuView->isVisible()) {
+            macConfigureQuickMenuOverlayWindow(m_MenuView->winId(), isFullscreen());
+        }
+#endif
     }
 }
 
@@ -146,8 +150,10 @@ void QuickMenuController::updateOverlayVisibility()
         if (m_MenuVisible) {
             syncWindowGeometry();
             m_MenuView->show();
-            // Re-apply full screen geometry after show() so macOS AppKit does not clamp below the menu bar/notch
             syncWindowGeometry();
+#ifdef Q_OS_DARWIN
+            macConfigureQuickMenuOverlayWindow(m_MenuView->winId(), isFullscreen());
+#endif
             m_MenuView->raise();
             m_MenuView->requestActivate();
         } else {

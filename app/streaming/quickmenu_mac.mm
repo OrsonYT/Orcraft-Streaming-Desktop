@@ -106,10 +106,16 @@ void macRequestMicrophonePermission(std::function<void(bool)> callback)
 - (instancetype)init {
     self = [super init];
     if (self) {
-        _ciContext = [CIContext contextWithOptions:nil];
+        _ciContext = [[CIContext contextWithOptions:nil] retain];
         _lastFrameTime = 0;
     }
     return self;
+}
+
+- (void)dealloc {
+    [_ciContext release];
+    _ciContext = nil;
+    [super dealloc];
 }
 
 - (void)captureOutput:(AVCaptureOutput*)output
@@ -134,23 +140,26 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
     }
 
     @autoreleasepool {
-        CIImage* ciImage = [CIImage imageWithCVPixelBuffer:pixelBuffer];
-        CGRect extent = [ciImage extent];
-        if (extent.size.width > 960.0) {
-            CGFloat scale = 960.0 / extent.size.width;
-            ciImage = [ciImage imageByApplyingTransform:CGAffineTransformMakeScale(scale, scale)];
-            extent = [ciImage extent];
-        }
-        CGImageRef cgImage = [self.ciContext createCGImage:ciImage fromRect:extent];
-        if (!cgImage) {
-            return;
-        }
-        NSBitmapImageRep* rep = [[NSBitmapImageRep alloc] initWithCGImage:cgImage];
-        CGImageRelease(cgImage);
-        NSData* jpeg = [rep representationUsingType:NSBitmapImageFileTypeJPEG
-                                         properties:@{NSImageCompressionFactor: @(0.70)}];
-        if (jpeg && jpeg.length > 0) {
-            (*self.frameCallback)(static_cast<const uint8_t*>(jpeg.bytes), static_cast<size_t>(jpeg.length));
+        @try {
+            CIImage* ciImage = [CIImage imageWithCVPixelBuffer:pixelBuffer];
+            CGRect extent = [ciImage extent];
+            if (extent.size.width > 960.0) {
+                CGFloat scale = 960.0 / extent.size.width;
+                ciImage = [ciImage imageByApplyingTransform:CGAffineTransformMakeScale(scale, scale)];
+                extent = [ciImage extent];
+            }
+            CGImageRef cgImage = [self.ciContext createCGImage:ciImage fromRect:extent];
+            if (!cgImage) {
+                return;
+            }
+            NSBitmapImageRep* rep = [[[NSBitmapImageRep alloc] initWithCGImage:cgImage] autorelease];
+            CGImageRelease(cgImage);
+            NSData* jpeg = [rep representationUsingType:NSBitmapImageFileTypeJPEG
+                                             properties:@{NSImageCompressionFactor: @(0.70)}];
+            if (jpeg && jpeg.length > 0) {
+                (*self.frameCallback)(static_cast<const uint8_t*>(jpeg.bytes), static_cast<size_t>(jpeg.length));
+            }
+        } @catch (NSException*) {
         }
     }
 }
@@ -166,10 +175,12 @@ void macStopCameraCapture()
 {
     if (g_macCamSession) {
         [g_macCamSession stopRunning];
+        [g_macCamSession release];
         g_macCamSession = nil;
     }
     if (g_macCamDelegate) {
         g_macCamDelegate.frameCallback = nullptr;
+        [g_macCamDelegate release];
         g_macCamDelegate = nil;
     }
     g_macCamCallback = nullptr;
@@ -215,7 +226,7 @@ bool macStartCameraCapture(const std::string& preferredNameOrId, std::function<v
     }
     [session addInput:input];
 
-    AVCaptureVideoDataOutput* output = [[AVCaptureVideoDataOutput alloc] init];
+    AVCaptureVideoDataOutput* output = [[[AVCaptureVideoDataOutput alloc] init] autorelease];
     output.alwaysDiscardsLateVideoFrames = YES;
     output.videoSettings = @{(id)kCVPixelBufferPixelFormatTypeKey: @(kCVPixelFormatType_32BGRA)};
 

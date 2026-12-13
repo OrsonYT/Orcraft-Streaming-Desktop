@@ -3,6 +3,24 @@
 #include <QtGui/qwindowdefs.h>
 #include <functional>
 
+int macTopSafeAreaInset(WId winId)
+{
+    NSView* view = reinterpret_cast<NSView*>(winId);
+    NSScreen* screen = (view && [view window]) ? [[view window] screen] : [NSScreen mainScreen];
+    if (!screen) {
+        screen = [NSScreen mainScreen];
+    }
+    if (@available(macOS 12.0, *)) {
+        if (screen) {
+            int inset = static_cast<int>(screen.safeAreaInsets.top);
+            if (inset > 0) {
+                return inset;
+            }
+        }
+    }
+    return 0;
+}
+
 void macConfigureQuickMenuOverlayWindow(WId winId, bool fullscreenCover)
 {
     NSView* view = reinterpret_cast<NSView*>(winId);

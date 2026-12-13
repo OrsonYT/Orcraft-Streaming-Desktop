@@ -19,6 +19,7 @@ class QuickMenuController : public QObject
     Q_PROPERTY(bool pillHovered READ pillHovered NOTIFY pillHoveredChanged)
     Q_PROPERTY(bool showQuickMenuIcon READ showQuickMenuIcon WRITE setShowQuickMenuIcon NOTIFY showQuickMenuIconChanged)
     Q_PROPERTY(bool isMacOS READ isMacOS CONSTANT)
+    Q_PROPERTY(int topSafeInset READ topSafeInset NOTIFY stateChanged)
     Q_PROPERTY(bool isFullscreen READ isFullscreen NOTIFY stateChanged)
     Q_PROPERTY(bool isMouseLocked READ isMouseLocked NOTIFY stateChanged)
     Q_PROPERTY(int bitrateKbps READ bitrateKbps WRITE setBitrateKbps NOTIFY bitrateChanged)
@@ -70,6 +71,7 @@ public:
     void setShowQuickMenuIcon(bool show);
 
     bool isMacOS() const;
+    int topSafeInset() const;
     bool isFullscreen() const;
     bool isMouseLocked() const;
     int bitrateKbps() const;

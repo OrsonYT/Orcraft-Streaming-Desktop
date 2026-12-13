@@ -18,6 +18,7 @@
 #include <Limelight.h>
 
 #ifdef Q_OS_DARWIN
+extern int macTopSafeAreaInset(WId winId);
 extern void macConfigureQuickMenuOverlayWindow(WId winId, bool fullscreenCover);
 #endif
 
@@ -122,7 +123,8 @@ void QuickMenuController::syncWindowGeometry()
     if (m_PillView != nullptr) {
         const int pillW = 44;
         const int pillH = 44;
-        m_PillView->setGeometry(wx + (ww - pillW) / 2, wy + 10, pillW, pillH);
+        const int topOffset = isFullscreen() ? (topSafeInset() + 10) : 10;
+        m_PillView->setGeometry(wx + (ww - pillW) / 2, wy + topOffset, pillW, pillH);
     }
 
     if (m_MenuView != nullptr) {
@@ -198,6 +200,17 @@ bool QuickMenuController::isMacOS() const
 #endif
 }
 
+int QuickMenuController::topSafeInset() const
+{
+#ifdef Q_OS_DARWIN
+    if (isFullscreen()) {
+        int inset = macTopSafeAreaInset(m_MenuView ? m_MenuView->winId() : 0);
+        return qMax(inset, 40);  // Always clear MacBook notch & menu bar in fullscreen
+    }
+#endif
+    return 0;
+}
+
 bool QuickMenuController::isFullscreen() const
 {
     if (m_SdlWindow == nullptr) {
@@ -216,7 +229,7 @@ bool QuickMenuController::isPillHit(int localX, int localY) const
     const int pillW = 64;
     const int pillH = 44;
     const int left = (ww - pillW) / 2;
-    const int top = 6;
+    const int top = (isFullscreen() ? topSafeInset() : 0) + 6;
     return localX >= left && localX <= left + pillW && localY >= top && localY <= top + pillH;
 }
 

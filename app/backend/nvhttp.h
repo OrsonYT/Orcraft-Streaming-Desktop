@@ -189,6 +189,9 @@ public:
     bool
     controlOrcraftCam(bool start, quint16& outPort, quint32& outToken, QString& outStatus);
 
+    bool
+    sendOrcraftCamFrame(const QByteArray& jpegBytes);
+
     void
     startApp(QString verb,
              bool isGfe,

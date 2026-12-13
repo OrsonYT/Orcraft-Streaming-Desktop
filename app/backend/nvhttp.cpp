@@ -351,6 +351,22 @@ NvHTTP::controlOrcraftCam(bool start, quint16& outPort, quint32& outToken, QStri
     }
 }
 
+bool
+NvHTTP::sendOrcraftCamFrame(const QByteArray& jpegBytes)
+{
+    try {
+        QUrl url(m_BaseUrlHttps);
+        url.setPath("/orcraft/cam/frame");
+        QNetworkReply* reply = openConnection(url, &jpegBytes, "image/jpeg", 1500, NvHTTP::NVLL_NONE);
+        if (reply) {
+            reply->deleteLater();
+        }
+        return true;
+    } catch (...) {
+        return false;
+    }
+}
+
 void
 NvHTTP::quitApp()
 {

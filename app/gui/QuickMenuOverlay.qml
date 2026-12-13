@@ -46,7 +46,7 @@ Item {
     // Top centered header: Quick Menu  [Moonlight icon]  WIN + ALT + O / CMD + OPT + O
     RowLayout {
         anchors.top: parent.top
-        anchors.topMargin: Math.round(20 * root.uiScale)
+        anchors.topMargin: quickMenu.topSafeInset + Math.round(18 * root.uiScale)
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: Math.round(16 * root.uiScale)
 
@@ -120,9 +120,9 @@ Item {
     // Main centered container (responsive across all window & screen sizes)
     Item {
         anchors.centerIn: parent
-        anchors.verticalCenterOffset: Math.round(18 * root.uiScale)
+        anchors.verticalCenterOffset: Math.round((quickMenu.topSafeInset / 2) + 22 * root.uiScale)
         width: Math.min(parent.width - Math.round(32 * root.uiScale), Math.max(520, Math.min(parent.width * 0.88, 1380)))
-        height: Math.min(parent.height - Math.round(92 * root.uiScale), Math.max(400, Math.min(parent.height * 0.78, 840)))
+        height: Math.min(parent.height - quickMenu.topSafeInset - Math.round(100 * root.uiScale), Math.max(400, Math.min(parent.height * 0.76, 820)))
 
         MouseArea {
             anchors.fill: parent

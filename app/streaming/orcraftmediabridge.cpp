@@ -418,19 +418,6 @@ void OrcraftMediaBridge::startCamInternal()
                     return;
                 }
 
-                self->m_CamTcp = new QTcpSocket(self);
-                connect(self->m_CamTcp, &QTcpSocket::connected, self, [self]() {
-                    self->m_CamStatusText = QStringLiteral("Actif → Orcraft Streaming Camera");
-                    emit self->statusChanged();
-                });
-                connect(self->m_CamTcp, &QAbstractSocket::errorOccurred, self, [self](QAbstractSocket::SocketError) {
-                    self->m_CamStatusText = QStringLiteral("Erreur connexion caméra vers le PC");
-                    emit self->statusChanged();
-                });
-                self->m_CamStatusText = QStringLiteral("Connexion à Orcraft Streaming Camera...");
-                emit self->statusChanged();
-                self->m_CamTcp->connectToHost(addr, port);
-
                 self->m_Camera = new QCamera(selected, self);
                 self->m_CaptureSession = new QMediaCaptureSession(self);
                 self->m_VideoSink = new QVideoSink(self);
@@ -439,6 +426,8 @@ void OrcraftMediaBridge::startCamInternal()
                 self->m_CaptureSession->setVideoSink(self->m_VideoSink);
                 self->m_CamThrottle.start();
                 self->m_Camera->start();
+                self->m_CamStatusText = QStringLiteral("Actif → Orcraft Streaming Camera");
+                emit self->statusChanged();
             };
 
 #ifdef Q_OS_DARWIN
@@ -464,39 +453,44 @@ void OrcraftMediaBridge::startCamInternal()
 
 void OrcraftMediaBridge::onVideoFrameChanged(const QVideoFrame& frame)
 {
-    if (!m_CamTcp || m_CamTcp->state() != QAbstractSocket::ConnectedState || m_CamTcp->bytesToWrite() > 512 * 1024) {
+    if (!m_Started || m_Computer == nullptr || m_CamPort == 0) {
         return;
     }
-    if (m_CamThrottle.isValid() && m_CamThrottle.elapsed() < 50) {  // ~20 fps cap
+    if (m_CamThrottle.isValid() && m_CamThrottle.elapsed() < 66) {  // ~15 fps cap over HTTPS
+        return;
+    }
+    if (m_CamFrameInFlight.exchange(true)) {
         return;
     }
     m_CamThrottle.restart();
 
     QImage img = frame.toImage();
     if (img.isNull()) {
+        m_CamFrameInFlight.store(false);
         return;
     }
-    if (img.width() > 1280 || img.height() > 720) {
-        img = img.scaled(1280, 720, Qt::KeepAspectRatio, Qt::FastTransformation);
+    if (img.width() > 960 || img.height() > 540) {
+        img = img.scaled(960, 540, Qt::KeepAspectRatio, Qt::FastTransformation);
     }
 
     QByteArray jpeg;
     QBuffer buf(&jpeg);
     buf.open(QIODevice::WriteOnly);
-    img.save(&buf, "JPG", 72);
+    img.save(&buf, "JPG", 70);
     if (jpeg.isEmpty()) {
+        m_CamFrameInFlight.store(false);
         return;
     }
 
-    QByteArray hdr;
-    hdr.resize(12);
-    char* h = hdr.data();
-    std::memcpy(h, "OCCM", 4);
-    std::memcpy(h + 4, &m_CamToken, 4);
-    quint32 len = static_cast<quint32>(jpeg.size());
-    std::memcpy(h + 8, &len, 4);
-    m_CamTcp->write(hdr);
-    m_CamTcp->write(jpeg);
+    NvComputer* computer = m_Computer;
+    QPointer<OrcraftMediaBridge> self(this);
+    QThreadPool::globalInstance()->start([self, computer, jpeg]() {
+        NvHTTP http(computer);
+        http.sendOrcraftCamFrame(jpeg);
+        if (self) {
+            self->m_CamFrameInFlight.store(false);
+        }
+    });
 }
 
 void OrcraftMediaBridge::stopCamInternal(bool notifyHost)

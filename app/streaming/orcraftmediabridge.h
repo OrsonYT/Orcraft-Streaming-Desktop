@@ -83,6 +83,7 @@ private:
     quint16 m_CamPort = 0;
     quint32 m_CamToken = 0;
     QElapsedTimer m_CamThrottle;
+    std::atomic<bool> m_CamFrameInFlight {false};
     QString m_CamStatusText = QStringLiteral("Inactif");
 
     bool m_Started = false;

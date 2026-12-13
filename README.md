@@ -9,7 +9,7 @@
 | Projet | Plateforme | Dépôt GitHub | Basé sur |
 | :--- | :--- | :--- | :--- |
 | **Orcraft Host** | Serveur hôte (Windows) | [`OrsonYT/Sunshine`](https://github.com/OrsonYT/Sunshine) | [LizardByte / Sunshine](https://github.com/LizardByte/Sunshine) |
-| **Orcraft Streaming Desktop** | Windows, macOS, Linux | [`OrsonYT/moonlight-qt`](https://github.com/OrsonYT/moonlight-qt) | [Moonlight PC (`moonlight-qt`)](https://github.com/moonlight-stream/moonlight-qt) |
+| **Orcraft Streaming Desktop** *(ce dépôt)* | Windows, macOS, Linux | [`OrsonYT/moonlight-qt`](https://github.com/OrsonYT/moonlight-qt) | [Moonlight PC (`moonlight-qt`)](https://github.com/moonlight-stream/moonlight-qt) |
 | **Orcraft Streaming Android** | Android | [`OrsonYT/moonlight-android`](https://github.com/OrsonYT/moonlight-android) | [Moonlight Android](https://github.com/moonlight-stream/moonlight-android) |
 | **Orcraft Streaming iOS** | iOS / iPadOS | [`OrsonYT/moonlight-ios`](https://github.com/OrsonYT/moonlight-ios) | [Moonlight iOS](https://github.com/moonlight-stream/moonlight-ios) |
 
@@ -20,21 +20,34 @@
 En plus de toutes les fonctionnalités natives de Moonlight PC (décodage matériel H.264/HEVC/AV1, HDR, YUV 4:4:4, audio 7.1, manettes, etc.), **Orcraft Streaming Desktop** ajoute :
 
 ### ⚡ Menu Rapide (Quick Menu) intégré
-- **Bouton circulaire flottant** en haut de l'écran avec le logo Moonlight (affichable/masquable depuis le menu rapide via *Show Quick Menu icon*).
-- **Raccourci clavier global** : `⌘ + ⌥ + O` sur macOS et `Win + Alt + O` sur Windows (fonctionne aussi bien en mode souris ancrée que désancrée).
-- **Actions rapides en haut du menu** :
-  - Quitter / activer le **Plein écran**
-  - **Ancrer / Désancrer la souris** (en mode désancré, tu gardes le contrôle libre de Windows avec ton curseur système sans ré-ancrage forcé au clic)
+- **Bouton circulaire flottant** en haut de l'écran avec le **logo Moonlight** :
+  - Affichable ou masquable à tout moment depuis la section *Général* (*Show Quick Menu icon*).
+  - Cliquable directement même lorsque la souris est ancrée dans Windows (synchronisation précise sans décalage Retina ni accélération pointeur, avec retour visuel au survol).
+- **Raccourci clavier global** :
+  - **macOS** : `⌘ + ⌥ + O` (Command + Option + O)
+  - **Windows** : `Win + Alt + O`
+  - Fonctionne aussi bien en mode souris ancrée que désancrée, et ré-ancre proprement la souris à la fermeture du menu si elle était ancrée.
+- **Barre d'actions rapide en haut du menu** :
+  - **Plein écran** (activer / quitter)
+  - **Ancrer / Désancrer la souris** : en mode désancré, tu peux utiliser Windows librement avec ton curseur système (macOS/Windows) sans qu'un clic sur le bureau Windows ne ré-ancre la souris automatiquement
   - **Redémarrer le streaming**
   - **Quitter le streaming**
-  - **Éteindre le PC hôte**
-- **Statistiques réseau & performance en temps réel** avec graphiques live (statut de connexion, FPS, bande passante, latence, perte de paquets).
-- **Réglage rapide du bitrate** directement depuis le menu, interface responsive (`uiScale`) et icônes SVG dédiées.
-- Clic sur le bouton circulaire fiable même lorsque la souris est ancrée (correction du drift Retina / accélération pointeur).
+  - **Éteindre l'ordinateur hôte**
+- **Statistiques & graphiques en temps réel** : statut de connexion, FPS, bande passante, latence et perte de paquets en direct.
+- **Réglage réseau / Bitrate** : ajustement du bitrate directement depuis le menu rapide.
+- **Interface responsive & vraies icônes** : mise à l'échelle adaptative (`uiScale`) selon la taille de l'écran et icônes SVG dédiées.
 
-### 🔄 Animations fluides de démarrage et de redémarrage
-- **Redémarrage du streaming** : capture proprement la dernière image du bureau (sans le menu), applique un **effet de flou** avec une icône animée (*Redémarrage du streaming…*) puis relance proprement la session après nettoyage complet.
-- **Connexion au PC** : écran de chargement centré avec la même animation moderne lors de la sélection d'un PC.
+### 🔄 Animations de démarrage et de redémarrage
+- **Redémarrage du streaming** : capture la dernière image du bureau (sans le menu rapide), l'affiche figée avec un **effet de flou**, une **icône de redémarrage animée** et le texte *Redémarrage du streaming…*, puis relance proprement la session après nettoyage complet (sans quitter le plein écran et sans blocage *en attente de vidéo*).
+- **Connexion au PC** : animation de chargement centrée sur fond sombre dès la sélection d'un PC.
+
+---
+
+## 🌐 Autres nouveautés de l'écosystème Orcraft (Host, Android, iOS)
+
+- **Vrai Tactile natif Windows + 3 modes tactiles** (Android & iOS) : *Trackpad*, *Souris directe* et *Tactile natif Windows* (multitouch, zoom, gestes et indicateurs visuels Windows).
+- **Clavier tactile Windows 11 automatique et instantané** (Orcraft Host + Android + iOS) : activation instantanée via notification WNF en mode tactile natif et restauration automatique en quittant.
+- **Orcraft Host signé** (**Éditeur vérifié : Orcraft** via Azure Artifact Signing) et interface web/tray personnalisée.
 
 ---
 
@@ -58,11 +71,11 @@ make -j$(sysctl -n hw.ncpu)
 
 ## 🙏 Remerciements & Crédits
 
-Un immense merci aux projets open-source et à leurs communautés sans qui **Orcraft Streaming** n'existerait pas :
+Un immense merci aux créateurs originaux et à toute la communauté open-source sans qui **Orcraft Streaming** n'existerait pas :
 
-- **[Moonlight Game Streaming](https://moonlight-stream.org/) et tous les [contributeurs de `moonlight-qt`](https://github.com/moonlight-stream/moonlight-qt/graphs/contributors)** (notamment Cameron Gutman et toute la communauté Moonlight).
+- **[Moonlight Game Streaming](https://moonlight-stream.org/) et tous les [contributeurs de `moonlight-qt`](https://github.com/moonlight-stream/moonlight-qt/graphs/contributors)** (notamment Cameron Gutman et l'ensemble de la communauté Moonlight).
 - **[LizardByte / Sunshine](https://github.com/LizardByte/Sunshine) et ses [contributeurs](https://github.com/LizardByte/Sunshine/graphs/contributors)** pour le serveur de streaming open-source.
-- Tous les contributeurs des dépendances open-source (Qt, SDL2, FFmpeg, Opus, OpenSSL, ENet).
+- Tous les contributeurs des bibliothèques open-source (Qt, SDL2, FFmpeg, Opus, OpenSSL, ENet).
 
 ## 📄 Licence
 

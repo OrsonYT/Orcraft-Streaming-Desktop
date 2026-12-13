@@ -1,6 +1,6 @@
 # Orcraft Streaming — Desktop (Windows / macOS / Linux)
 
-**Client PC de streaming faible latence basé sur [Moonlight PC (`moonlight-qt`)](https://github.com/moonlight-stream/moonlight-qt), conçu pour fonctionner avec [Orcraft Host](https://github.com/OrsonYT/Sunshine).**
+**Client PC de streaming faible latence basé sur [Moonlight PC (`moonlight-qt`)](https://github.com/moonlight-stream/moonlight-qt), conçu pour fonctionner avec [Orcraft Host](https://github.com/OrsonYT/Orcraft-Host).**
 
 ---
 
@@ -8,10 +8,10 @@
 
 | Projet | Plateforme | Dépôt GitHub | Basé sur |
 | :--- | :--- | :--- | :--- |
-| **Orcraft Host** | Serveur hôte (Windows) | [`OrsonYT/Sunshine`](https://github.com/OrsonYT/Sunshine) | [LizardByte / Sunshine](https://github.com/LizardByte/Sunshine) |
-| **Orcraft Streaming Desktop** *(ce dépôt)* | Windows, macOS, Linux | [`OrsonYT/moonlight-qt`](https://github.com/OrsonYT/moonlight-qt) | [Moonlight PC (`moonlight-qt`)](https://github.com/moonlight-stream/moonlight-qt) |
-| **Orcraft Streaming Android** | Android | [`OrsonYT/moonlight-android`](https://github.com/OrsonYT/moonlight-android) | [Moonlight Android](https://github.com/moonlight-stream/moonlight-android) |
-| **Orcraft Streaming iOS** | iOS / iPadOS | [`OrsonYT/moonlight-ios`](https://github.com/OrsonYT/moonlight-ios) | [Moonlight iOS](https://github.com/moonlight-stream/moonlight-ios) |
+| **Orcraft Host** | Serveur hôte (Windows) | [`OrsonYT/Orcraft-Host`](https://github.com/OrsonYT/Orcraft-Host) | [LizardByte / Sunshine](https://github.com/LizardByte/Sunshine) |
+| **Orcraft Streaming Desktop** *(ce dépôt)* | Windows, macOS, Linux | [`OrsonYT/Orcraft-Streaming-Desktop`](https://github.com/OrsonYT/Orcraft-Streaming-Desktop) | [Moonlight PC (`moonlight-qt`)](https://github.com/moonlight-stream/moonlight-qt) |
+| **Orcraft Streaming Android** | Android | [`OrsonYT/Orcraft-Streaming-Android`](https://github.com/OrsonYT/Orcraft-Streaming-Android) | [Moonlight Android](https://github.com/moonlight-stream/moonlight-android) |
+| **Orcraft Streaming iOS** | iOS / iPadOS | [`OrsonYT/Orcraft-Streaming-iOS`](https://github.com/OrsonYT/Orcraft-Streaming-iOS) | [Moonlight iOS](https://github.com/moonlight-stream/moonlight-ios) |
 
 ---
 
@@ -60,8 +60,8 @@ En plus de toutes les fonctionnalités natives de Moonlight PC (décodage matér
 
 ### Étapes rapides
 ```bash
-git clone --recursive https://github.com/OrsonYT/moonlight-qt.git
-cd moonlight-qt
+git clone --recursive https://github.com/OrsonYT/Orcraft-Streaming-Desktop.git
+cd Orcraft-Streaming-Desktop
 python3 setup-deps.py   # macOS (ou setup-deps.ps1 sur Windows)
 qmake6 moonlight-qt.pro
 make -j$(sysctl -n hw.ncpu)

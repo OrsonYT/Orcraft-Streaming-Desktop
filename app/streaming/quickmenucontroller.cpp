@@ -1,4 +1,5 @@
 #include "quickmenucontroller.h"
+#include "orcraftmediabridge.h"
 #include "session.h"
 #include "settings/streamingpreferences.h"
 #include "backend/nvhttp.h"
@@ -43,10 +44,15 @@ void QuickMenuController::initialize()
         return;
     }
 
-    auto setupOverlayView = [this](const QUrl& qmlUrl, bool acceptFocus) -> QQuickView* {
+    auto setupOverlayView = [this](const QUrl& qmlUrl, bool acceptFocus, bool isFullscreenBackdrop) -> QQuickView* {
         QQuickView* view = new QQuickView();
         view->setColor(Qt::transparent);
-        Qt::WindowFlags flags = Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::Tool;
+        Qt::WindowFlags flags = Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint;
+        if (isFullscreenBackdrop) {
+            flags |= Qt::BypassWindowManagerHint;
+        } else {
+            flags |= Qt::Tool;
+        }
         if (!acceptFocus) {
             flags |= Qt::WindowDoesNotAcceptFocus;
         }
@@ -57,8 +63,14 @@ void QuickMenuController::initialize()
         return view;
     };
 
-    m_PillView = setupOverlayView(QUrl(QStringLiteral("qrc:/gui/QuickMenuPill.qml")), false);
-    m_MenuView = setupOverlayView(QUrl(QStringLiteral("qrc:/gui/QuickMenuOverlay.qml")), true);
+    m_PillView = setupOverlayView(QUrl(QStringLiteral("qrc:/gui/QuickMenuPill.qml")), false, false);
+    m_MenuView = setupOverlayView(QUrl(QStringLiteral("qrc:/gui/QuickMenuOverlay.qml")), true, true);
+
+    if (m_Session != nullptr && m_Session->m_Computer != nullptr && m_MediaBridge == nullptr) {
+        m_MediaBridge = new OrcraftMediaBridge(m_Session->m_Computer, m_Preferences, this);
+        connect(m_MediaBridge, &OrcraftMediaBridge::statusChanged, this, &QuickMenuController::mediaStatusChanged);
+        m_MediaBridge->start();
+    }
 
     syncWindowGeometry();
     updateOverlayVisibility();
@@ -81,6 +93,11 @@ void QuickMenuController::hideRestartOverlay()
 
 void QuickMenuController::shutdown()
 {
+    if (m_MediaBridge != nullptr) {
+        m_MediaBridge->stop();
+        m_MediaBridge->deleteLater();
+        m_MediaBridge = nullptr;
+    }
     if (m_MenuView != nullptr) {
         m_MenuView->hide();
         m_MenuView->deleteLater();
@@ -110,7 +127,16 @@ void QuickMenuController::syncWindowGeometry()
     }
 
     if (m_MenuView != nullptr) {
-        m_MenuView->setGeometry(wx, wy, ww, wh);
+        QScreen* targetScreen = QGuiApplication::screenAt(QPoint(wx + ww / 2, wy + wh / 2));
+        if (targetScreen == nullptr) {
+            targetScreen = QGuiApplication::primaryScreen();
+        }
+        if (isFullscreen() && targetScreen != nullptr) {
+            m_MenuView->setScreen(targetScreen);
+            m_MenuView->setGeometry(targetScreen->geometry());
+        } else {
+            m_MenuView->setGeometry(wx, wy, ww, wh);
+        }
     }
 }
 
@@ -120,6 +146,8 @@ void QuickMenuController::updateOverlayVisibility()
         if (m_MenuVisible) {
             syncWindowGeometry();
             m_MenuView->show();
+            // Re-apply full screen geometry after show() so macOS AppKit does not clamp below the menu bar/notch
+            syncWindowGeometry();
             m_MenuView->raise();
             m_MenuView->requestActivate();
         } else {
@@ -349,6 +377,10 @@ void QuickMenuController::toggleMouseLock()
     if (m_Session != nullptr && m_Session->m_InputHandler != nullptr) {
         bool nextLocked = !m_Session->m_InputHandler->isMouseLocked();
         m_Session->m_InputHandler->setMouseLockEnabled(nextLocked);
+        if (m_Preferences != nullptr) {
+            m_Preferences->mouseUnlocked = !nextLocked;
+            m_Preferences->save();
+        }
         // Keep capture active after closing menu so Windows stays controllable
         // (in unlocked mode, absolute free-cursor mode keeps the OS cursor visible & untrapped)
         m_WasCaptureActive = true;
@@ -434,4 +466,228 @@ void QuickMenuController::shutdownHost()
         LiSendKeyboardEvent(0x55, KEY_ACTION_DOWN, 0); // U
         LiSendKeyboardEvent(0x55, KEY_ACTION_UP, 0);
     });
+}
+
+bool QuickMenuController::clipboardSync() const
+{
+    return m_Preferences != nullptr ? m_Preferences->clipboardSync : true;
+}
+
+void QuickMenuController::setClipboardSync(bool enabled)
+{
+    if (m_Preferences == nullptr || m_Preferences->clipboardSync == enabled) {
+        return;
+    }
+    m_Preferences->clipboardSync = enabled;
+    m_Preferences->save();
+    if (m_MediaBridge != nullptr) {
+        m_MediaBridge->setClipboardSyncEnabled(enabled);
+    }
+    emit mediaSettingsChanged();
+}
+
+bool QuickMenuController::micPassthrough() const
+{
+    return m_Preferences != nullptr ? m_Preferences->micPassthrough : false;
+}
+
+void QuickMenuController::setMicPassthrough(bool enabled)
+{
+    if (m_Preferences == nullptr || m_Preferences->micPassthrough == enabled) {
+        return;
+    }
+    m_Preferences->micPassthrough = enabled;
+    m_Preferences->save();
+    if (m_MediaBridge != nullptr) {
+        m_MediaBridge->setMicEnabled(enabled);
+    }
+    emit mediaSettingsChanged();
+}
+
+QString QuickMenuController::micDeviceId() const
+{
+    return m_Preferences != nullptr ? m_Preferences->micDeviceId : QString();
+}
+
+void QuickMenuController::setMicDeviceId(const QString& deviceId)
+{
+    if (m_Preferences == nullptr || m_Preferences->micDeviceId == deviceId) {
+        return;
+    }
+    m_Preferences->micDeviceId = deviceId;
+    m_Preferences->save();
+    if (m_MediaBridge != nullptr) {
+        m_MediaBridge->setMicDeviceId(deviceId);
+    }
+    emit mediaSettingsChanged();
+}
+
+QString QuickMenuController::micStatusText() const
+{
+    return m_MediaBridge != nullptr ? m_MediaBridge->micStatusText() : QStringLiteral("Inactif");
+}
+
+bool QuickMenuController::camPassthrough() const
+{
+    return m_Preferences != nullptr ? m_Preferences->camPassthrough : false;
+}
+
+void QuickMenuController::setCamPassthrough(bool enabled)
+{
+    if (m_Preferences == nullptr || m_Preferences->camPassthrough == enabled) {
+        return;
+    }
+    m_Preferences->camPassthrough = enabled;
+    m_Preferences->save();
+    if (m_MediaBridge != nullptr) {
+        m_MediaBridge->setCamEnabled(enabled);
+    }
+    emit mediaSettingsChanged();
+}
+
+QString QuickMenuController::camDeviceId() const
+{
+    return m_Preferences != nullptr ? m_Preferences->camDeviceId : QString();
+}
+
+void QuickMenuController::setCamDeviceId(const QString& deviceId)
+{
+    if (m_Preferences == nullptr || m_Preferences->camDeviceId == deviceId) {
+        return;
+    }
+    m_Preferences->camDeviceId = deviceId;
+    m_Preferences->save();
+    if (m_MediaBridge != nullptr) {
+        m_MediaBridge->setCamDeviceId(deviceId);
+    }
+    emit mediaSettingsChanged();
+}
+
+QString QuickMenuController::camStatusText() const
+{
+    return m_MediaBridge != nullptr ? m_MediaBridge->camStatusText() : QStringLiteral("Inactif");
+}
+
+bool QuickMenuController::swapFaceButtons() const
+{
+    return m_Preferences != nullptr ? m_Preferences->swapFaceButtons : false;
+}
+
+void QuickMenuController::setSwapFaceButtons(bool enabled)
+{
+    if (m_Preferences == nullptr || m_Preferences->swapFaceButtons == enabled) {
+        return;
+    }
+    m_Preferences->swapFaceButtons = enabled;
+    m_Preferences->save();
+    if (m_Session != nullptr && m_Session->m_InputHandler != nullptr) {
+        m_Session->m_InputHandler->setSwapFaceButtons(enabled);
+    }
+    emit controllerSettingsChanged();
+}
+
+bool QuickMenuController::forceSingleController() const
+{
+    return m_Preferences != nullptr ? !m_Preferences->multiController : false;
+}
+
+void QuickMenuController::setForceSingleController(bool enabled)
+{
+    if (m_Preferences == nullptr || m_Preferences->multiController == !enabled) {
+        return;
+    }
+    m_Preferences->multiController = !enabled;
+    m_Preferences->save();
+    emit controllerSettingsChanged();
+}
+
+bool QuickMenuController::gamepadMouse() const
+{
+    return m_Preferences != nullptr ? m_Preferences->gamepadMouse : true;
+}
+
+void QuickMenuController::setGamepadMouse(bool enabled)
+{
+    if (m_Preferences == nullptr || m_Preferences->gamepadMouse == enabled) {
+        return;
+    }
+    m_Preferences->gamepadMouse = enabled;
+    m_Preferences->save();
+    if (m_Session != nullptr && m_Session->m_InputHandler != nullptr) {
+        m_Session->m_InputHandler->setGamepadMouse(enabled);
+    }
+    emit controllerSettingsChanged();
+}
+
+bool QuickMenuController::backgroundGamepad() const
+{
+    return m_Preferences != nullptr ? m_Preferences->backgroundGamepad : false;
+}
+
+void QuickMenuController::setBackgroundGamepad(bool enabled)
+{
+    if (m_Preferences == nullptr || m_Preferences->backgroundGamepad == enabled) {
+        return;
+    }
+    m_Preferences->backgroundGamepad = enabled;
+    m_Preferences->save();
+    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, enabled ? "1" : "0");
+    emit controllerSettingsChanged();
+}
+
+bool QuickMenuController::captureSysKeys() const
+{
+    return m_Preferences != nullptr ? (m_Preferences->captureSysKeysMode != StreamingPreferences::CSK_OFF) : false;
+}
+
+void QuickMenuController::setCaptureSysKeys(bool enabled)
+{
+    if (m_Preferences == nullptr) {
+        return;
+    }
+    auto nextMode = enabled ? StreamingPreferences::CSK_ALWAYS : StreamingPreferences::CSK_OFF;
+    if (m_Preferences->captureSysKeysMode == nextMode) {
+        return;
+    }
+    m_Preferences->captureSysKeysMode = nextMode;
+    m_Preferences->save();
+    if (m_Session != nullptr && m_Session->m_InputHandler != nullptr) {
+        m_Session->m_InputHandler->setCaptureSystemKeysMode(nextMode);
+    }
+    emit controllerSettingsChanged();
+}
+
+QVariantList QuickMenuController::availableAudioInputs() const
+{
+    return m_Preferences != nullptr ? m_Preferences->availableAudioInputs() : QVariantList();
+}
+
+QVariantList QuickMenuController::availableVideoInputs() const
+{
+    return m_Preferences != nullptr ? m_Preferences->availableVideoInputs() : QVariantList();
+}
+
+void QuickMenuController::sendWindowsShortcut(const QString& name)
+{
+    closeMenu();
+    auto sendCombo = [](short vk, char mods) {
+        LiSendKeyboardEvent(vk, KEY_ACTION_DOWN, mods);
+        LiSendKeyboardEvent(vk, KEY_ACTION_UP, mods);
+    };
+
+    if (name == QStringLiteral("ctrl_alt_del")) {
+        sendCombo(0x2E, MODIFIER_CTRL | MODIFIER_ALT);  // VK_DELETE
+    } else if (name == QStringLiteral("win_tab")) {
+        sendCombo(0x09, MODIFIER_META);  // VK_TAB
+    } else if (name == QStringLiteral("alt_tab")) {
+        sendCombo(0x09, MODIFIER_ALT);
+    } else if (name == QStringLiteral("win_d")) {
+        sendCombo(0x44, MODIFIER_META);  // D
+    } else if (name == QStringLiteral("win_l")) {
+        sendCombo(0x4C, MODIFIER_META);  // L
+    } else if (name == QStringLiteral("alt_f4")) {
+        sendCombo(0x73, MODIFIER_ALT);  // VK_F4
+    } else if (name == QStringLiteral("task_manager")) {
+        sendCombo(0x1B, MODIFIER_CTRL | MODIFIER_SHIFT);  // VK_ESCAPE
+    }
 }

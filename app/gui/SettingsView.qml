@@ -703,6 +703,46 @@ Flickable {
                     }
                 }
 
+                CheckBox {
+                    id: camPassthroughCheck
+                    width: parent.width
+                    text: qsTr("Caméra vers PC (Orcraft Streaming Camera)")
+                    font.pointSize: 12
+                    checked: StreamingPreferences.camPassthrough
+                    onCheckedChanged: {
+                        StreamingPreferences.camPassthrough = checked
+                    }
+                }
+
+                Label {
+                    width: parent.width
+                    text: qsTr("⚠️ Fonctionne mal avec plus de 50 ms de latence. Crée une caméra virtuelle « Orcraft Streaming Camera » sur Windows.")
+                    font.pointSize: 9
+                    opacity: 0.78
+                    wrapMode: Text.Wrap
+                }
+
+                ComboBox {
+                    id: camDeviceComboBox
+                    width: Math.min(parent.width, 420)
+                    visible: camPassthroughCheck.checked
+                    textRole: "name"
+                    model: StreamingPreferences.availableVideoInputs()
+                    Component.onCompleted: {
+                        for (var i = 0; i < model.length; i++) {
+                            if (model[i].id === StreamingPreferences.camDeviceId) {
+                                currentIndex = i
+                                break
+                            }
+                        }
+                    }
+                    onActivated: {
+                        if (currentIndex >= 0 && currentIndex < model.length) {
+                            StreamingPreferences.camDeviceId = model[currentIndex].id
+                        }
+                    }
+                }
+
                 Label {
                     width: parent.width
                     id: bitrateTitle
@@ -1001,6 +1041,46 @@ Flickable {
                     ToolTip.timeout: 5000
                     ToolTip.visible: hovered
                     ToolTip.text: qsTr("Mutes Moonlight's audio when you Alt+Tab out of the stream or click on a different window.")
+                }
+
+                CheckBox {
+                    id: micPassthroughCheck
+                    width: parent.width
+                    text: qsTr("Microphone vers PC (Orcraft Streaming Microphone)")
+                    font.pointSize: 12
+                    checked: StreamingPreferences.micPassthrough
+                    onCheckedChanged: {
+                        StreamingPreferences.micPassthrough = checked
+                    }
+                }
+
+                Label {
+                    width: parent.width
+                    text: qsTr("⚠️ Fonctionne mal avec plus de 50 ms de latence. Crée un microphone virtuel « Orcraft Streaming Microphone » sur Windows.")
+                    font.pointSize: 9
+                    opacity: 0.78
+                    wrapMode: Text.Wrap
+                }
+
+                ComboBox {
+                    id: micDeviceComboBox
+                    width: Math.min(parent.width, 420)
+                    visible: micPassthroughCheck.checked
+                    textRole: "name"
+                    model: StreamingPreferences.availableAudioInputs()
+                    Component.onCompleted: {
+                        for (var i = 0; i < model.length; i++) {
+                            if (model[i].id === StreamingPreferences.micDeviceId) {
+                                currentIndex = i
+                                break
+                            }
+                        }
+                    }
+                    onActivated: {
+                        if (currentIndex >= 0 && currentIndex < model.length) {
+                            StreamingPreferences.micDeviceId = model[currentIndex].id
+                        }
+                    }
                 }
             }
         }

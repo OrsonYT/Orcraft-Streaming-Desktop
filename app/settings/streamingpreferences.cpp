@@ -7,6 +7,10 @@
 #include <QLocale>
 #include <QReadWriteLock>
 #include <QtMath>
+#include <QMediaDevices>
+#include <QAudioDevice>
+#include <QCameraDevice>
+#include <QVariantMap>
 
 #include <QtDebug>
 
@@ -45,6 +49,12 @@
 #define SER_DETECTNETBLOCKING "detectnetblocking"
 #define SER_SHOWPERFOVERLAY "showperfoverlay"
 #define SER_SHOWQUICKMENUICON "showquickmenuicon"
+#define SER_MOUSEUNLOCKED "mouseunlocked"
+#define SER_CLIPBOARDSYNC "clipboardsync"
+#define SER_MICPASSTHROUGH "micpassthrough"
+#define SER_MICDEVICEID "micdeviceid"
+#define SER_CAMPASSTHROUGH "campassthrough"
+#define SER_CAMDEVICEID "camdeviceid"
 #define SER_SWAPMOUSEBUTTONS "swapmousebuttons"
 #define SER_MUTEONFOCUSLOSS "muteonfocusloss"
 #define SER_BACKGROUNDGAMEPAD "backgroundgamepad"
@@ -148,6 +158,12 @@ void StreamingPreferences::reload()
     detectNetworkBlocking = settings.value(SER_DETECTNETBLOCKING, true).toBool();
     showPerformanceOverlay = settings.value(SER_SHOWPERFOVERLAY, false).toBool();
     showQuickMenuIcon = settings.value(SER_SHOWQUICKMENUICON, true).toBool();
+    mouseUnlocked = settings.value(SER_MOUSEUNLOCKED, false).toBool();
+    clipboardSync = settings.value(SER_CLIPBOARDSYNC, true).toBool();
+    micPassthrough = settings.value(SER_MICPASSTHROUGH, false).toBool();
+    micDeviceId = settings.value(SER_MICDEVICEID, QString()).toString();
+    camPassthrough = settings.value(SER_CAMPASSTHROUGH, false).toBool();
+    camDeviceId = settings.value(SER_CAMDEVICEID, QString()).toString();
     packetSize = settings.value(SER_PACKETSIZE, 0).toInt();
     swapMouseButtons = settings.value(SER_SWAPMOUSEBUTTONS, false).toBool();
     muteOnFocusLoss = settings.value(SER_MUTEONFOCUSLOSS, false).toBool();
@@ -368,6 +384,44 @@ void StreamingPreferences::save()
     settings.setValue(SER_CAPTURESYSKEYS, captureSysKeysMode);
     settings.setValue(SER_KEEPAWAKE, keepAwake);
     settings.setValue(SER_SHOWQUICKMENUICON, showQuickMenuIcon);
+    settings.setValue(SER_MOUSEUNLOCKED, mouseUnlocked);
+    settings.setValue(SER_CLIPBOARDSYNC, clipboardSync);
+    settings.setValue(SER_MICPASSTHROUGH, micPassthrough);
+    settings.setValue(SER_MICDEVICEID, micDeviceId);
+    settings.setValue(SER_CAMPASSTHROUGH, camPassthrough);
+    settings.setValue(SER_CAMDEVICEID, camDeviceId);
+}
+
+QVariantList StreamingPreferences::availableAudioInputs()
+{
+    QVariantList list;
+    QVariantMap def;
+    def.insert(QStringLiteral("name"), QStringLiteral("Entrée par défaut du système"));
+    def.insert(QStringLiteral("id"), QString());
+    list.append(def);
+    for (const QAudioDevice& dev : QMediaDevices::audioInputs()) {
+        QVariantMap m;
+        m.insert(QStringLiteral("name"), dev.description());
+        m.insert(QStringLiteral("id"), QString::fromUtf8(dev.id().toBase64()));
+        list.append(m);
+    }
+    return list;
+}
+
+QVariantList StreamingPreferences::availableVideoInputs()
+{
+    QVariantList list;
+    QVariantMap def;
+    def.insert(QStringLiteral("name"), QStringLiteral("Caméra par défaut du système"));
+    def.insert(QStringLiteral("id"), QString());
+    list.append(def);
+    for (const QCameraDevice& dev : QMediaDevices::videoInputs()) {
+        QVariantMap m;
+        m.insert(QStringLiteral("name"), dev.description());
+        m.insert(QStringLiteral("id"), QString::fromUtf8(dev.id().toBase64()));
+        list.append(m);
+    }
+    return list;
 }
 
 int StreamingPreferences::getDefaultBitrate(int width, int height, int fps, bool yuv444)

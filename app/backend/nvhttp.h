@@ -177,6 +177,18 @@ public:
     void
     applyOrcraftDisplaySettings(int width, int height, int scalePercent);
 
+    QString
+    getOrcraftClipboard(bool* ok = nullptr);
+
+    bool
+    setOrcraftClipboard(const QString& text);
+
+    bool
+    controlOrcraftMic(bool start, quint16& outPort, quint32& outToken, QString& outStatus);
+
+    bool
+    controlOrcraftCam(bool start, quint16& outPort, quint32& outToken, QString& outStatus);
+
     void
     startApp(QString verb,
              bool isGfe,

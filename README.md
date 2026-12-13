@@ -37,7 +37,11 @@ En plus de toutes les fonctionnalités natives de Moonlight PC (décodage matér
   - **Éteindre l'ordinateur hôte**
 - **Statistiques & graphiques en temps réel** : statut de connexion, FPS, bande passante, latence et perte de paquets en direct.
 - **Réglage réseau / Bitrate** : ajustement du bitrate directement depuis le menu rapide.
-- **Interface responsive & vraies icônes** : mise à l'échelle adaptative (`uiScale`) selon la taille de l'écran et icônes SVG dédiées.
+- **Interface responsive & fond plein écran corrigé** : mise à l'échelle adaptative (`uiScale`), défilement fluide sur chaque onglet, couverture intégrale de l'écran en plein écran sur macOS (sans découpe au niveau de la barre de menus/encoche) et icônes SVG dédiées.
+- **Déverrouillage de la souris sauvegardé** : l'état déverrouillé de la souris est mémorisé sur l'ordinateur pour ne pas avoir à le réactiver à chaque session.
+- **Copier-coller bidirectionnel** : synchronisation automatique du presse-papiers entre ton Mac/PC et l'ordinateur Windows contrôlé.
+- **Microphone vers PC (`Orcraft Streaming Microphone`)** & **Caméra vers PC (`Orcraft Streaming Camera`)** : disponibles dans les onglets *Audio* et *Vidéo* (Paramètres et Quick Menu) avec choix du périphérique source et indicateur de latence (*fonctionne mal au-delà de 50 ms*).
+- **Onglet Controllers & USB enrichi** : réglages manettes en direct (inversion A/B–X/Y, manette #1 forcée, souris à la manette, entrées en arrière-plan, capture des raccourcis système) et raccourcis Windows rapides (`Ctrl+Alt+Suppr`, `Win+Tab`, `Alt+Tab`, `Win+D`, `Win+L`, `Alt+F4`, Gestionnaire des tâches).
 
 ### 🔄 Animations de démarrage et de redémarrage
 - **Redémarrage du streaming** : capture la dernière image du bureau (sans le menu rapide), l'affiche figée avec un **effet de flou**, une **icône de redémarrage animée** et le texte *Redémarrage du streaming…*, puis relance proprement la session après nettoyage complet (sans quitter le plein écran et sans blocage *en attente de vidéo*).

@@ -56,5 +56,9 @@
 	<string>Moonlight</string>
     <key>LSApplicationCategoryType</key>
 	<string>public.app-category.games</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Orcraft Streaming utilise le microphone pour le retransmettre vers le PC contrôlé (Orcraft Streaming Microphone).</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Orcraft Streaming utilise la caméra pour la retransmettre vers le PC contrôlé (Orcraft Streaming Camera).</string>
 </dict>
 </plist>

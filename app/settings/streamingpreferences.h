@@ -141,6 +141,12 @@ public:
     Q_PROPERTY(bool detectNetworkBlocking MEMBER detectNetworkBlocking NOTIFY detectNetworkBlockingChanged)
     Q_PROPERTY(bool showPerformanceOverlay MEMBER showPerformanceOverlay NOTIFY showPerformanceOverlayChanged)
     Q_PROPERTY(bool showQuickMenuIcon MEMBER showQuickMenuIcon NOTIFY showQuickMenuIconChanged)
+    Q_PROPERTY(bool mouseUnlocked MEMBER mouseUnlocked NOTIFY mouseUnlockedChanged)
+    Q_PROPERTY(bool clipboardSync MEMBER clipboardSync NOTIFY clipboardSyncChanged)
+    Q_PROPERTY(bool micPassthrough MEMBER micPassthrough NOTIFY micPassthroughChanged)
+    Q_PROPERTY(QString micDeviceId MEMBER micDeviceId NOTIFY micDeviceIdChanged)
+    Q_PROPERTY(bool camPassthrough MEMBER camPassthrough NOTIFY camPassthroughChanged)
+    Q_PROPERTY(QString camDeviceId MEMBER camDeviceId NOTIFY camDeviceIdChanged)
     Q_PROPERTY(AudioConfig audioConfig MEMBER audioConfig NOTIFY audioConfigChanged)
     Q_PROPERTY(VideoCodecConfig videoCodecConfig MEMBER videoCodecConfig NOTIFY videoCodecConfigChanged)
     Q_PROPERTY(bool enableHdr MEMBER enableHdr NOTIFY enableHdrChanged)
@@ -160,6 +166,8 @@ public:
     Q_PROPERTY(Language language MEMBER language NOTIFY languageChanged);
 
     Q_INVOKABLE bool retranslate();
+    Q_INVOKABLE QVariantList availableAudioInputs();
+    Q_INVOKABLE QVariantList availableVideoInputs();
 
     // Directly accessible members for preferences
     int width;
@@ -185,6 +193,12 @@ public:
     bool detectNetworkBlocking;
     bool showPerformanceOverlay;
     bool showQuickMenuIcon;
+    bool mouseUnlocked;
+    bool clipboardSync;
+    bool micPassthrough;
+    QString micDeviceId;
+    bool camPassthrough;
+    QString camDeviceId;
     bool swapMouseButtons;
     bool muteOnFocusLoss;
     bool backgroundGamepad;
@@ -243,6 +257,12 @@ signals:
     void languageChanged();
     void rendererSelectionChanged();
     void windowsDisplayScaleChanged();
+    void mouseUnlockedChanged();
+    void clipboardSyncChanged();
+    void micPassthroughChanged();
+    void micDeviceIdChanged();
+    void camPassthroughChanged();
+    void camDeviceIdChanged();
 
 private:
     explicit StreamingPreferences(QQmlEngine *qmlEngine);

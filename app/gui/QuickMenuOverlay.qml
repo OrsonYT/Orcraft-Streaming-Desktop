@@ -7,7 +7,9 @@ Item {
     focus: true
 
     property int currentTab: 0
-    readonly property real uiScale: Math.max(1.0, Math.min(width / 1280.0, height / 720.0))
+    readonly property real uiScale: Math.max(0.76, Math.min(1.30, Math.min(width / 1280.0, height / 720.0)))
+    readonly property bool compactMode: width < 960
+    readonly property int sidebarWidth: compactMode ? Math.round(148 * root.uiScale) : Math.round(196 * root.uiScale)
     readonly property var tabNames: [
         "General",
         "Video & display",
@@ -115,11 +117,12 @@ Item {
         }
     }
 
-    // Main centered container (scales proportionally to screen)
+    // Main centered container (responsive across all window & screen sizes)
     Item {
         anchors.centerIn: parent
-        width: Math.max(820, Math.min(parent.width * 0.74, 1380))
-        height: Math.max(520, Math.min(parent.height * 0.70, 820))
+        anchors.verticalCenterOffset: Math.round(18 * root.uiScale)
+        width: Math.min(parent.width - Math.round(32 * root.uiScale), Math.max(520, Math.min(parent.width * 0.88, 1380)))
+        height: Math.min(parent.height - Math.round(92 * root.uiScale), Math.max(400, Math.min(parent.height * 0.78, 840)))
 
         MouseArea {
             anchors.fill: parent
@@ -204,31 +207,34 @@ Item {
 
                     // Sidebar tabs
                     Column {
-                        Layout.preferredWidth: Math.round(196 * root.uiScale)
+                        Layout.preferredWidth: root.sidebarWidth
                         Layout.fillHeight: true
-                        topPadding: Math.round(20 * root.uiScale)
+                        topPadding: Math.round(18 * root.uiScale)
                         spacing: Math.round(6 * root.uiScale)
 
                         Repeater {
                             model: root.tabNames
                             Rectangle {
-                                width: Math.round(196 * root.uiScale)
-                                height: Math.round(46 * root.uiScale)
+                                width: root.sidebarWidth
+                                height: Math.round(44 * root.uiScale)
                                 color: root.currentTab === index ? "#2A3B5998" : "transparent"
 
                                 Rectangle {
                                     width: Math.round(4 * root.uiScale)
                                     height: parent.height
-                                    color: root.currentTab === index ? "#6366F1" : "transparent"
+                                    color: root.currentTab === index ? "#F59E0B" : "transparent"
                                 }
 
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     anchors.left: parent.left
-                                    anchors.leftMargin: Math.round(22 * root.uiScale)
+                                    anchors.right: parent.right
+                                    anchors.leftMargin: Math.round(18 * root.uiScale)
+                                    anchors.rightMargin: Math.round(10 * root.uiScale)
+                                    elide: Text.ElideRight
                                     text: modelData
                                     color: root.currentTab === index ? "#FFFFFF" : "#94A3B8"
-                                    font.pixelSize: Math.round(15 * root.uiScale)
+                                    font.pixelSize: Math.round(14 * root.uiScale)
                                     font.weight: root.currentTab === index ? Font.DemiBold : Font.Normal
                                 }
 
@@ -241,171 +247,443 @@ Item {
                         }
                     }
 
-                    // Tab content area
+                    // Tab content area (scrollable & responsive)
                     Item {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
+                        clip: true
 
                         // TAB 0: General
-                        ColumnLayout {
+                        Flickable {
                             anchors.fill: parent
-                            anchors.margins: Math.round(28 * root.uiScale)
-                            spacing: Math.round(22 * root.uiScale)
                             visible: root.currentTab === 0
+                            contentWidth: width
+                            contentHeight: generalCol.implicitHeight + Math.round(56 * root.uiScale)
+                            boundsBehavior: Flickable.StopAtBounds
+                            clip: true
 
-                            Text {
-                                text: "General"
-                                color: "#FFFFFF"
-                                font.pixelSize: Math.round(26 * root.uiScale)
-                                font.weight: Font.DemiBold
-                            }
-
-                            RowLayout {
-                                Layout.fillWidth: true
+                            ColumnLayout {
+                                id: generalCol
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.top: parent.top
+                                anchors.margins: Math.round(24 * root.uiScale)
                                 spacing: Math.round(18 * root.uiScale)
 
-                                ColumnLayout {
-                                    Layout.fillWidth: true
-                                    spacing: Math.round(6 * root.uiScale)
+                                Text {
+                                    text: "General"
+                                    color: "#FFFFFF"
+                                    font.pixelSize: Math.round(24 * root.uiScale)
+                                    font.weight: Font.DemiBold
+                                }
 
-                                    Text {
-                                        text: "Show Quick Menu icon"
-                                        color: "#FFFFFF"
-                                        font.pixelSize: Math.round(16 * root.uiScale)
-                                        font.weight: Font.Medium
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: Math.round(16 * root.uiScale)
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: Math.round(4 * root.uiScale)
+                                        Text {
+                                            text: "Afficher l'icône Quick Menu"
+                                            color: "#FFFFFF"
+                                            font.pixelSize: Math.round(15 * root.uiScale)
+                                            font.weight: Font.Medium
+                                        }
+                                        Text {
+                                            text: "Affiche le bouton rond en haut de l'écran pour ouvrir le Quick Menu."
+                                            color: "#94A3B8"
+                                            font.pixelSize: Math.round(12 * root.uiScale)
+                                            wrapMode: Text.WordWrap
+                                            Layout.fillWidth: true
+                                        }
                                     }
 
-                                    Text {
-                                        text: "When checked, displays an on-screen icon at the top to access your Quick Menu."
-                                        color: "#94A3B8"
-                                        font.pixelSize: Math.round(13 * root.uiScale)
-                                        wrapMode: Text.WordWrap
-                                        Layout.fillWidth: true
+                                    Switch {
+                                        checked: quickMenu.showQuickMenuIcon
+                                        onToggled: quickMenu.showQuickMenuIcon = checked
                                     }
                                 }
 
-                                Switch {
-                                    checked: quickMenu.showQuickMenuIcon
-                                    onToggled: quickMenu.showQuickMenuIcon = checked
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: Math.round(16 * root.uiScale)
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: Math.round(4 * root.uiScale)
+                                        Text {
+                                            text: "Copier-coller bidirectionnel"
+                                            color: "#FFFFFF"
+                                            font.pixelSize: Math.round(15 * root.uiScale)
+                                            font.weight: Font.Medium
+                                        }
+                                        Text {
+                                            text: "Synchronise automatiquement le presse-papiers entre cet ordinateur et le PC Windows contrôlé."
+                                            color: "#94A3B8"
+                                            font.pixelSize: Math.round(12 * root.uiScale)
+                                            wrapMode: Text.WordWrap
+                                            Layout.fillWidth: true
+                                        }
+                                    }
+
+                                    Switch {
+                                        checked: quickMenu.clipboardSync
+                                        onToggled: quickMenu.clipboardSync = checked
+                                    }
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: Math.round(16 * root.uiScale)
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: Math.round(4 * root.uiScale)
+                                        Text {
+                                            text: "Déverrouiller la souris (sauvegardé)"
+                                            color: "#FFFFFF"
+                                            font.pixelSize: Math.round(15 * root.uiScale)
+                                            font.weight: Font.Medium
+                                        }
+                                        Text {
+                                            text: "Garde le curseur libre entre cet appareil et Windows, mémorisé pour les prochains lancements."
+                                            color: "#94A3B8"
+                                            font.pixelSize: Math.round(12 * root.uiScale)
+                                            wrapMode: Text.WordWrap
+                                            Layout.fillWidth: true
+                                        }
+                                    }
+
+                                    Switch {
+                                        checked: !quickMenu.isMouseLocked
+                                        onToggled: quickMenu.toggleMouseLock()
+                                    }
                                 }
                             }
-
-                            Item { Layout.fillHeight: true }
                         }
 
                         // TAB 1: Video & display
-                        ColumnLayout {
+                        Flickable {
                             anchors.fill: parent
-                            anchors.margins: Math.round(28 * root.uiScale)
-                            spacing: Math.round(18 * root.uiScale)
                             visible: root.currentTab === 1
+                            contentWidth: width
+                            contentHeight: videoCol.implicitHeight + Math.round(56 * root.uiScale)
+                            boundsBehavior: Flickable.StopAtBounds
+                            clip: true
 
-                            Text {
-                                text: "Video & display"
-                                color: "#FFFFFF"
-                                font.pixelSize: Math.round(26 * root.uiScale)
-                                font.weight: Font.DemiBold
-                            }
-
-                            Text {
-                                text: "Resolution: " + quickMenu.resolutionText + " @ " + quickMenu.targetFps + " FPS"
-                                color: "#CBD5E1"
-                                font.pixelSize: Math.round(15 * root.uiScale)
-                            }
-
-                            Button {
-                                text: quickMenu.isFullscreen ? "Switch to Windowed Mode" : "Switch to Fullscreen Mode"
-                                onClicked: quickMenu.toggleFullscreen()
-                            }
-
-                            RowLayout {
-                                spacing: Math.round(12 * root.uiScale)
+                            ColumnLayout {
+                                id: videoCol
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.top: parent.top
+                                anchors.margins: Math.round(24 * root.uiScale)
+                                spacing: Math.round(16 * root.uiScale)
 
                                 Text {
-                                    text: "Mise à l'échelle Windows :"
-                                    color: "#CBD5E1"
-                                    font.pixelSize: Math.round(15 * root.uiScale)
+                                    text: "Video & display"
+                                    color: "#FFFFFF"
+                                    font.pixelSize: Math.round(24 * root.uiScale)
+                                    font.weight: Font.DemiBold
                                 }
 
-                                ComboBox {
-                                    id: qmWinScaleCombo
-                                    textRole: "text"
-                                    model: ListModel {
-                                        id: qmWinScaleModel
-                                        ListElement { text: "Auto (Ne pas modifier)"; val: 0 }
-                                        ListElement { text: "100%"; val: 100 }
-                                        ListElement { text: "125%"; val: 125 }
-                                        ListElement { text: "150%"; val: 150 }
-                                        ListElement { text: "175%"; val: 175 }
-                                        ListElement { text: "200%"; val: 200 }
-                                        ListElement { text: "225%"; val: 225 }
-                                        ListElement { text: "250%"; val: 250 }
-                                        ListElement { text: "300%"; val: 300 }
+                                Text {
+                                    text: "Resolution: " + quickMenu.resolutionText + " @ " + quickMenu.targetFps + " FPS"
+                                    color: "#CBD5E1"
+                                    font.pixelSize: Math.round(14 * root.uiScale)
+                                }
+
+                                Button {
+                                    text: quickMenu.isFullscreen ? "Switch to Windowed Mode" : "Switch to Fullscreen Mode"
+                                    onClicked: quickMenu.toggleFullscreen()
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: Math.round(12 * root.uiScale)
+
+                                    Text {
+                                        text: "Mise à l'échelle Windows :"
+                                        color: "#CBD5E1"
+                                        font.pixelSize: Math.round(14 * root.uiScale)
                                     }
-                                    Component.onCompleted: {
-                                        if (!quickMenu) return
-                                        for (var i = 0; i < qmWinScaleModel.count; i++) {
-                                            if (qmWinScaleModel.get(i).val === quickMenu.windowsDisplayScale) {
-                                                currentIndex = i
-                                                break
+
+                                    ComboBox {
+                                        id: qmWinScaleCombo
+                                        textRole: "text"
+                                        model: ListModel {
+                                            id: qmWinScaleModel
+                                            ListElement { text: "Auto (Ne pas modifier)"; val: 0 }
+                                            ListElement { text: "100%"; val: 100 }
+                                            ListElement { text: "125%"; val: 125 }
+                                            ListElement { text: "150%"; val: 150 }
+                                            ListElement { text: "175%"; val: 175 }
+                                            ListElement { text: "200%"; val: 200 }
+                                            ListElement { text: "225%"; val: 225 }
+                                            ListElement { text: "250%"; val: 250 }
+                                            ListElement { text: "300%"; val: 300 }
+                                        }
+                                        Component.onCompleted: {
+                                            if (!quickMenu) return
+                                            for (var i = 0; i < qmWinScaleModel.count; i++) {
+                                                if (qmWinScaleModel.get(i).val === quickMenu.windowsDisplayScale) {
+                                                    currentIndex = i
+                                                    break
+                                                }
+                                            }
+                                        }
+                                        onActivated: {
+                                            if (quickMenu) {
+                                                quickMenu.windowsDisplayScale = qmWinScaleModel.get(currentIndex).val
                                             }
                                         }
                                     }
-                                    onActivated: {
-                                        if (quickMenu) {
-                                            quickMenu.windowsDisplayScale = qmWinScaleModel.get(currentIndex).val
+                                }
+
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    height: 1
+                                    color: "#22FFFFFF"
+                                }
+
+                                // Virtual Camera passthrough
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: Math.round(16 * root.uiScale)
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: Math.round(4 * root.uiScale)
+                                        Text {
+                                            text: "Caméra vers PC (Orcraft Streaming Camera)"
+                                            color: "#FFFFFF"
+                                            font.pixelSize: Math.round(15 * root.uiScale)
+                                            font.weight: Font.Medium
+                                        }
+                                        Text {
+                                            text: "⚠️ Fonctionne mal avec plus de 50 ms de latence. Retransmet la caméra sélectionnée vers la caméra virtuelle Windows."
+                                            color: "#FBBF24"
+                                            font.pixelSize: Math.round(12 * root.uiScale)
+                                            wrapMode: Text.WordWrap
+                                            Layout.fillWidth: true
+                                        }
+                                    }
+
+                                    Switch {
+                                        checked: quickMenu.camPassthrough
+                                        onToggled: quickMenu.camPassthrough = checked
+                                    }
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: Math.round(12 * root.uiScale)
+                                    Text {
+                                        text: "Caméra source :"
+                                        color: "#CBD5E1"
+                                        font.pixelSize: Math.round(14 * root.uiScale)
+                                    }
+                                    ComboBox {
+                                        id: qmCamDeviceCombo
+                                        Layout.fillWidth: true
+                                        textRole: "name"
+                                        model: quickMenu ? quickMenu.availableVideoInputs() : []
+                                        Component.onCompleted: {
+                                            if (!quickMenu) return
+                                            for (var i = 0; i < model.length; i++) {
+                                                if (model[i].id === quickMenu.camDeviceId) {
+                                                    currentIndex = i
+                                                    break
+                                                }
+                                            }
+                                        }
+                                        onActivated: {
+                                            if (quickMenu && currentIndex >= 0 && currentIndex < model.length) {
+                                                quickMenu.camDeviceId = model[currentIndex].id
+                                            }
                                         }
                                     }
                                 }
-                            }
 
-                            Item { Layout.fillHeight: true }
+                                Text {
+                                    text: "Statut : " + quickMenu.camStatusText
+                                    color: quickMenu.camPassthrough ? "#4ADE80" : "#94A3B8"
+                                    font.pixelSize: Math.round(13 * root.uiScale)
+                                }
+                            }
                         }
 
                         // TAB 2: Audio
-                        ColumnLayout {
+                        Flickable {
                             anchors.fill: parent
-                            anchors.margins: Math.round(28 * root.uiScale)
-                            spacing: Math.round(18 * root.uiScale)
                             visible: root.currentTab === 2
+                            contentWidth: width
+                            contentHeight: audioCol.implicitHeight + Math.round(56 * root.uiScale)
+                            boundsBehavior: Flickable.StopAtBounds
+                            clip: true
 
-                            Text {
-                                text: "Audio"
-                                color: "#FFFFFF"
-                                font.pixelSize: Math.round(26 * root.uiScale)
-                                font.weight: Font.DemiBold
+                            ColumnLayout {
+                                id: audioCol
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.top: parent.top
+                                anchors.margins: Math.round(24 * root.uiScale)
+                                spacing: Math.round(16 * root.uiScale)
+
+                                Text {
+                                    text: "Audio"
+                                    color: "#FFFFFF"
+                                    font.pixelSize: Math.round(24 * root.uiScale)
+                                    font.weight: Font.DemiBold
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: Math.round(16 * root.uiScale)
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: Math.round(4 * root.uiScale)
+                                        Text {
+                                            text: "Microphone vers PC (Orcraft Streaming Microphone)"
+                                            color: "#FFFFFF"
+                                            font.pixelSize: Math.round(15 * root.uiScale)
+                                            font.weight: Font.Medium
+                                        }
+                                        Text {
+                                            text: "⚠️ Fonctionne mal avec plus de 50 ms de latence. Crée un micro virtuel sur Windows et retransmet l'entrée audio sélectionnée."
+                                            color: "#FBBF24"
+                                            font.pixelSize: Math.round(12 * root.uiScale)
+                                            wrapMode: Text.WordWrap
+                                            Layout.fillWidth: true
+                                        }
+                                    }
+
+                                    Switch {
+                                        checked: quickMenu.micPassthrough
+                                        onToggled: quickMenu.micPassthrough = checked
+                                    }
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: Math.round(12 * root.uiScale)
+                                    Text {
+                                        text: "Entrée micro :"
+                                        color: "#CBD5E1"
+                                        font.pixelSize: Math.round(14 * root.uiScale)
+                                    }
+                                    ComboBox {
+                                        id: qmMicDeviceCombo
+                                        Layout.fillWidth: true
+                                        textRole: "name"
+                                        model: quickMenu ? quickMenu.availableAudioInputs() : []
+                                        Component.onCompleted: {
+                                            if (!quickMenu) return
+                                            for (var i = 0; i < model.length; i++) {
+                                                if (model[i].id === quickMenu.micDeviceId) {
+                                                    currentIndex = i
+                                                    break
+                                                }
+                                            }
+                                        }
+                                        onActivated: {
+                                            if (quickMenu && currentIndex >= 0 && currentIndex < model.length) {
+                                                quickMenu.micDeviceId = model[currentIndex].id
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Text {
+                                    text: "Statut : " + quickMenu.micStatusText
+                                    color: quickMenu.micPassthrough ? "#4ADE80" : "#94A3B8"
+                                    font.pixelSize: Math.round(13 * root.uiScale)
+                                }
                             }
-
-                            Text {
-                                text: "Audio streaming is active."
-                                color: "#CBD5E1"
-                                font.pixelSize: Math.round(15 * root.uiScale)
-                            }
-
-                            Item { Layout.fillHeight: true }
                         }
 
                         // TAB 3: Controllers & USB
-                        ColumnLayout {
+                        Flickable {
                             anchors.fill: parent
-                            anchors.margins: Math.round(28 * root.uiScale)
-                            spacing: Math.round(18 * root.uiScale)
                             visible: root.currentTab === 3
+                            contentWidth: width
+                            contentHeight: ctrlCol.implicitHeight + Math.round(56 * root.uiScale)
+                            boundsBehavior: Flickable.StopAtBounds
+                            clip: true
 
-                            Text {
-                                text: "Controllers & USB"
-                                color: "#FFFFFF"
-                                font.pixelSize: Math.round(26 * root.uiScale)
-                                font.weight: Font.DemiBold
+                            ColumnLayout {
+                                id: ctrlCol
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.top: parent.top
+                                anchors.margins: Math.round(24 * root.uiScale)
+                                spacing: Math.round(14 * root.uiScale)
+
+                                Text {
+                                    text: "Controllers & USB"
+                                    color: "#FFFFFF"
+                                    font.pixelSize: Math.round(24 * root.uiScale)
+                                    font.weight: Font.DemiBold
+                                }
+
+                                Text {
+                                    text: "Manettes connectées : " + quickMenu.activeGamepads
+                                    color: "#CBD5E1"
+                                    font.pixelSize: Math.round(14 * root.uiScale)
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text { text: "Inverser A/B et X/Y (Nintendo)"; color: "#FFFFFF"; font.pixelSize: Math.round(14 * root.uiScale); Layout.fillWidth: true }
+                                    Switch { checked: quickMenu.swapFaceButtons; onToggled: quickMenu.swapFaceButtons = checked }
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text { text: "Forcer manette #1 toujours connectée"; color: "#FFFFFF"; font.pixelSize: Math.round(14 * root.uiScale); Layout.fillWidth: true }
+                                    Switch { checked: quickMenu.forceSingleController; onToggled: quickMenu.forceSingleController = checked }
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text { text: "Contrôle souris à la manette (maintenir Start)"; color: "#FFFFFF"; font.pixelSize: Math.round(14 * root.uiScale); Layout.fillWidth: true }
+                                    Switch { checked: quickMenu.gamepadMouse; onToggled: quickMenu.gamepadMouse = checked }
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text { text: "Entrées manette en arrière-plan"; color: "#FFFFFF"; font.pixelSize: Math.round(14 * root.uiScale); Layout.fillWidth: true }
+                                    Switch { checked: quickMenu.backgroundGamepad; onToggled: quickMenu.backgroundGamepad = checked }
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text { text: "Capturer les raccourcis système (Alt+Tab, Win…)"; color: "#FFFFFF"; font.pixelSize: Math.round(14 * root.uiScale); Layout.fillWidth: true }
+                                    Switch { checked: quickMenu.captureSysKeys; onToggled: quickMenu.captureSysKeys = checked }
+                                }
+
+                                Rectangle { Layout.fillWidth: true; height: 1; color: "#22FFFFFF" }
+
+                                Text {
+                                    text: "Raccourcis clavier Windows rapides"
+                                    color: "#E2E8F0"
+                                    font.pixelSize: Math.round(14 * root.uiScale)
+                                    font.weight: Font.Medium
+                                }
+
+                                Flow {
+                                    Layout.fillWidth: true
+                                    spacing: Math.round(8 * root.uiScale)
+                                    Button { text: "Ctrl+Alt+Suppr"; onClicked: quickMenu.sendWindowsShortcut("ctrl_alt_del") }
+                                    Button { text: "Win+Tab"; onClicked: quickMenu.sendWindowsShortcut("win_tab") }
+                                    Button { text: "Alt+Tab"; onClicked: quickMenu.sendWindowsShortcut("alt_tab") }
+                                    Button { text: "Win+D (Bureau)"; onClicked: quickMenu.sendWindowsShortcut("win_d") }
+                                    Button { text: "Win+L (Verrouiller)"; onClicked: quickMenu.sendWindowsShortcut("win_l") }
+                                    Button { text: "Alt+F4"; onClicked: quickMenu.sendWindowsShortcut("alt_f4") }
+                                    Button { text: "Gestionnaire tâches"; onClicked: quickMenu.sendWindowsShortcut("task_manager") }
+                                }
                             }
-
-                            Text {
-                                text: "Connected controllers: " + quickMenu.activeGamepads
-                                color: "#CBD5E1"
-                                font.pixelSize: Math.round(15 * root.uiScale)
-                            }
-
-                            Item { Layout.fillHeight: true }
                         }
 
                         // TAB 4: Network
@@ -502,7 +780,8 @@ Item {
 
         // RIGHT CARD: Usage stats
         Rectangle {
-            Layout.preferredWidth: Math.round(310 * root.uiScale)
+            visible: root.width >= 820
+            Layout.preferredWidth: root.compactMode ? Math.round(230 * root.uiScale) : Math.round(300 * root.uiScale)
             Layout.fillHeight: true
             radius: Math.round(12 * root.uiScale)
             color: "#F2111626"

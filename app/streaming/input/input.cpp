@@ -33,6 +33,13 @@ SdlInputHandler::SdlInputHandler(StreamingPreferences& prefs, int streamWidth, i
       m_DragButton(0),
       m_NumFingersDown(0)
 {
+    // Restore persisted unlocked mouse preference
+    if (prefs.mouseUnlocked) {
+        m_MouseLockDisabledByUser = true;
+        m_AbsoluteMouseMode = true;
+        m_MouseCursorCapturedVisibilityState = SDL_ENABLE;
+    }
+
     // System keys are always captured when running without a DE
     if (!WMUtils::isRunningDesktopEnvironment()) {
         m_CaptureSystemKeysMode = StreamingPreferences::CSK_ALWAYS;

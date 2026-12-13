@@ -9,6 +9,7 @@
 
 class Session;
 class StreamingPreferences;
+class OrcraftMediaBridge;
 
 class QuickMenuController : public QObject
 {
@@ -25,6 +26,20 @@ class QuickMenuController : public QObject
     Q_PROPERTY(QString resolutionText READ resolutionText CONSTANT)
     Q_PROPERTY(int targetFps READ targetFps CONSTANT)
     Q_PROPERTY(int activeGamepads READ activeGamepads NOTIFY stateChanged)
+
+    // Orcraft Clipboard, Mic, Camera & Controllers
+    Q_PROPERTY(bool clipboardSync READ clipboardSync WRITE setClipboardSync NOTIFY mediaSettingsChanged)
+    Q_PROPERTY(bool micPassthrough READ micPassthrough WRITE setMicPassthrough NOTIFY mediaSettingsChanged)
+    Q_PROPERTY(QString micDeviceId READ micDeviceId WRITE setMicDeviceId NOTIFY mediaSettingsChanged)
+    Q_PROPERTY(QString micStatusText READ micStatusText NOTIFY mediaStatusChanged)
+    Q_PROPERTY(bool camPassthrough READ camPassthrough WRITE setCamPassthrough NOTIFY mediaSettingsChanged)
+    Q_PROPERTY(QString camDeviceId READ camDeviceId WRITE setCamDeviceId NOTIFY mediaSettingsChanged)
+    Q_PROPERTY(QString camStatusText READ camStatusText NOTIFY mediaStatusChanged)
+    Q_PROPERTY(bool swapFaceButtons READ swapFaceButtons WRITE setSwapFaceButtons NOTIFY controllerSettingsChanged)
+    Q_PROPERTY(bool forceSingleController READ forceSingleController WRITE setForceSingleController NOTIFY controllerSettingsChanged)
+    Q_PROPERTY(bool gamepadMouse READ gamepadMouse WRITE setGamepadMouse NOTIFY controllerSettingsChanged)
+    Q_PROPERTY(bool backgroundGamepad READ backgroundGamepad WRITE setBackgroundGamepad NOTIFY controllerSettingsChanged)
+    Q_PROPERTY(bool captureSysKeys READ captureSysKeys WRITE setCaptureSysKeys NOTIFY controllerSettingsChanged)
 
     // Live stats
     Q_PROPERTY(QString connectionStatus READ connectionStatus NOTIFY statsUpdated)
@@ -65,6 +80,33 @@ public:
     int targetFps() const;
     int activeGamepads() const;
 
+    bool clipboardSync() const;
+    void setClipboardSync(bool enabled);
+    bool micPassthrough() const;
+    void setMicPassthrough(bool enabled);
+    QString micDeviceId() const;
+    void setMicDeviceId(const QString& deviceId);
+    QString micStatusText() const;
+    bool camPassthrough() const;
+    void setCamPassthrough(bool enabled);
+    QString camDeviceId() const;
+    void setCamDeviceId(const QString& deviceId);
+    QString camStatusText() const;
+    bool swapFaceButtons() const;
+    void setSwapFaceButtons(bool enabled);
+    bool forceSingleController() const;
+    void setForceSingleController(bool enabled);
+    bool gamepadMouse() const;
+    void setGamepadMouse(bool enabled);
+    bool backgroundGamepad() const;
+    void setBackgroundGamepad(bool enabled);
+    bool captureSysKeys() const;
+    void setCaptureSysKeys(bool enabled);
+
+    Q_INVOKABLE QVariantList availableAudioInputs() const;
+    Q_INVOKABLE QVariantList availableVideoInputs() const;
+    Q_INVOKABLE void sendWindowsShortcut(const QString& name);
+
     QString connectionStatus() const { return m_ConnectionStatus; }
     QString connectionStatusColor() const { return m_ConnectionStatusColor; }
     double currentFps() const { return m_CurrentFps; }
@@ -94,6 +136,9 @@ signals:
     void windowsDisplayScaleChanged();
     void bitrateChanged();
     void statsUpdated();
+    void mediaSettingsChanged();
+    void mediaStatusChanged();
+    void controllerSettingsChanged();
 
 private:
     void updateOverlayVisibility();
@@ -104,6 +149,7 @@ private:
 
     QQuickView* m_PillView = nullptr;
     QQuickView* m_MenuView = nullptr;
+    OrcraftMediaBridge* m_MediaBridge = nullptr;
     static QQuickView* s_RestartView;
 
     bool m_MenuVisible = false;

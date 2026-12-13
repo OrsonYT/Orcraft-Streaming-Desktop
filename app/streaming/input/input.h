@@ -113,6 +113,10 @@ public:
         }
     }
 
+    void setSwapFaceButtons(bool enabled) { m_SwapFaceButtons = enabled; }
+    void setGamepadMouse(bool enabled) { m_GamepadMouse = enabled; }
+    void setCaptureSystemKeysMode(StreamingPreferences::CaptureSysKeysMode mode) { m_CaptureSystemKeysMode = mode; }
+
     void setWindow(SDL_Window* window);
 
     void handleKeyEvent(SDL_KeyboardEvent* event);

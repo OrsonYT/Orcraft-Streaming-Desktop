@@ -1,4 +1,4 @@
-QT += core quick network quickcontrols2 svg
+QT += core quick network quickcontrols2 svg multimedia
 CONFIG += c++17
 
 unix:!macx {
@@ -193,6 +193,7 @@ SOURCES += \
     streaming/input/reltouch.cpp \
     streaming/session.cpp \
     streaming/quickmenucontroller.cpp \
+    streaming/orcraftmediabridge.cpp \
     streaming/audio/audio.cpp \
     streaming/audio/renderers/sdlaud.cpp \
     gui/computermodel.cpp \
@@ -232,6 +233,7 @@ HEADERS += \
     streaming/input/input.h \
     streaming/session.h \
     streaming/quickmenucontroller.h \
+    streaming/orcraftmediabridge.h \
     streaming/audio/renderers/renderer.h \
     streaming/audio/renderers/sdl.h \
     gui/computermodel.h \

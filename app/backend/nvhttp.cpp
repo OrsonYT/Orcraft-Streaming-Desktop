@@ -273,6 +273,84 @@ NvHTTP::applyOrcraftDisplaySettings(int width, int height, int scalePercent)
     }
 }
 
+QString
+NvHTTP::getOrcraftClipboard(bool* ok)
+{
+    if (ok) *ok = false;
+    try {
+        QString text = openConnectionToString(m_BaseUrlHttps,
+                                              "orcraft/clipboard",
+                                              QString(),
+                                              2000,
+                                              NvHTTP::NVLL_NONE);
+        if (ok) *ok = true;
+        return text;
+    } catch (...) {
+        return QString();
+    }
+}
+
+bool
+NvHTTP::setOrcraftClipboard(const QString& text)
+{
+    try {
+        QUrl url(m_BaseUrlHttps);
+        url.setPath("/orcraft/clipboard");
+        QByteArray body = text.toUtf8();
+        QNetworkReply* reply = openConnection(url, &body, "text/plain; charset=utf-8", 2000, NvHTTP::NVLL_NONE);
+        if (reply) {
+            reply->deleteLater();
+        }
+        return true;
+    } catch (...) {
+        return false;
+    }
+}
+
+bool
+NvHTTP::controlOrcraftMic(bool start, quint16& outPort, quint32& outToken, QString& outStatus)
+{
+    outPort = 0;
+    outToken = 0;
+    outStatus.clear();
+    try {
+        QString response = openConnectionToString(m_BaseUrlHttps,
+                                                  "orcraft/mic",
+                                                  start ? "action=start" : "action=stop",
+                                                  start ? 50000 : 3000,
+                                                  NvHTTP::NVLL_NONE);
+        outStatus = getXmlString(response, "status");
+        outPort = static_cast<quint16>(getXmlString(response, "port").toUInt());
+        outToken = getXmlString(response, "token").toUInt();
+        return start ? (outPort > 0 && outToken != 0) : true;
+    } catch (...) {
+        outStatus = QStringLiteral("host_error");
+        return false;
+    }
+}
+
+bool
+NvHTTP::controlOrcraftCam(bool start, quint16& outPort, quint32& outToken, QString& outStatus)
+{
+    outPort = 0;
+    outToken = 0;
+    outStatus.clear();
+    try {
+        QString response = openConnectionToString(m_BaseUrlHttps,
+                                                  "orcraft/cam",
+                                                  start ? "action=start" : "action=stop",
+                                                  10000,
+                                                  NvHTTP::NVLL_NONE);
+        outStatus = getXmlString(response, "status");
+        outPort = static_cast<quint16>(getXmlString(response, "port").toUInt());
+        outToken = getXmlString(response, "token").toUInt();
+        return start ? (outPort > 0 && outToken != 0) : true;
+    } catch (...) {
+        outStatus = QStringLiteral("host_error");
+        return false;
+    }
+}
+
 void
 NvHTTP::quitApp()
 {

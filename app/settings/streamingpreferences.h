@@ -121,6 +121,7 @@ public:
     Q_PROPERTY(int width MEMBER width NOTIFY displayModeChanged)
     Q_PROPERTY(int height MEMBER height NOTIFY displayModeChanged)
     Q_PROPERTY(int fps MEMBER fps NOTIFY displayModeChanged)
+    Q_PROPERTY(int windowsDisplayScale MEMBER windowsDisplayScale NOTIFY windowsDisplayScaleChanged)
     Q_PROPERTY(int bitrateKbps MEMBER bitrateKbps NOTIFY bitrateChanged)
     Q_PROPERTY(bool unlockBitrate MEMBER unlockBitrate NOTIFY unlockBitrateChanged)
     Q_PROPERTY(bool autoAdjustBitrate MEMBER autoAdjustBitrate NOTIFY autoAdjustBitrateChanged)
@@ -164,6 +165,7 @@ public:
     int width;
     int height;
     int fps;
+    int windowsDisplayScale;
     int bitrateKbps;
     bool unlockBitrate;
     bool autoAdjustBitrate;
@@ -240,6 +242,7 @@ signals:
     void keepAwakeChanged();
     void languageChanged();
     void rendererSelectionChanged();
+    void windowsDisplayScaleChanged();
 
 private:
     explicit StreamingPreferences(QQmlEngine *qmlEngine);

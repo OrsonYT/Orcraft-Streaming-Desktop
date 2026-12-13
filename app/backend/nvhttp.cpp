@@ -256,6 +256,24 @@ NvHTTP::startApp(QString verb,
 }
 
 void
+NvHTTP::applyOrcraftDisplaySettings(int width, int height, int scalePercent)
+{
+    try {
+        QString args = QString("width=%1&height=%2&scale=%3")
+                .arg(width)
+                .arg(height)
+                .arg(scalePercent);
+        openConnectionToString(m_BaseUrlHttps,
+                               "orcraft/display",
+                               args,
+                               5000,
+                               NvHTTP::NVLL_NONE);
+    } catch (...) {
+        // Non-fatal: older hosts or non-Orcraft servers may not implement /orcraft/display
+    }
+}
+
+void
 NvHTTP::quitApp()
 {
     QString response =

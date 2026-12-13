@@ -175,6 +175,9 @@ public:
     quitApp();
 
     void
+    applyOrcraftDisplaySettings(int width, int height, int scalePercent);
+
+    void
     startApp(QString verb,
              bool isGfe,
              int appId,

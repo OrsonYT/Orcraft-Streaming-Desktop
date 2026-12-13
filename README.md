@@ -41,6 +41,10 @@ En plus de toutes les fonctionnalités natives de Moonlight PC (décodage matér
 - **Redémarrage du streaming** : capture la dernière image du bureau (sans le menu rapide), l'affiche figée avec un **effet de flou**, une **icône de redémarrage animée** et le texte *Redémarrage du streaming…*, puis relance proprement la session après nettoyage complet (sans quitter le plein écran et sans blocage *en attente de vidéo*).
 - **Connexion au PC** : animation de chargement centrée sur fond sombre dès la sélection d'un PC.
 
+### 🖥️ Résolution & Mise à l'échelle Windows (DPI) automatiques par appareil
+- Nouveau réglage **Mise à l'échelle Windows (Orcraft Host)** dans les paramètres (`Par défaut`, `100%` à `300%`).
+- À chaque connexion au PC, envoie automatiquement la résolution choisie et le niveau de mise à l'échelle à **Orcraft Host** (`/orcraft/display`) pour adapter Windows instantanément à l'appareil utilisé.
+
 ---
 
 ## 🌐 Autres nouveautés de l'écosystème Orcraft (Host, Android, iOS)

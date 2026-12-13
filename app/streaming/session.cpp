@@ -1643,6 +1643,9 @@ bool Session::startConnectionAsync()
 
     try {
         NvHTTP http(m_Computer);
+        http.applyOrcraftDisplaySettings(m_StreamConfig.width,
+                                         m_StreamConfig.height,
+                                         m_Preferences->windowsDisplayScale);
         http.startApp(m_Computer->currentGameId != 0 ? "resume" : "launch",
                       m_Computer->isNvidiaServerSoftware,
                       m_App.id, &m_StreamConfig,

@@ -668,6 +668,43 @@ Flickable {
 
                 Label {
                     width: parent.width
+                    id: winScaleTitle
+                    text: qsTr("Windows display scaling (Orcraft Host):")
+                    font.pointSize: 12
+                    wrapMode: Text.Wrap
+                }
+
+                AutoResizingComboBox {
+                    id: winScaleComboBox
+                    textRole: "text"
+                    model: ListModel {
+                        id: winScaleListModel
+                        ListElement { text: qsTr("Default (Do not change)"); val: 0 }
+                        ListElement { text: "100%"; val: 100 }
+                        ListElement { text: "125%"; val: 125 }
+                        ListElement { text: "150%"; val: 150 }
+                        ListElement { text: "175%"; val: 175 }
+                        ListElement { text: "200%"; val: 200 }
+                        ListElement { text: "225%"; val: 225 }
+                        ListElement { text: "250%"; val: 250 }
+                        ListElement { text: "300%"; val: 300 }
+                    }
+                    Component.onCompleted: {
+                        currentIndex = 0
+                        for (var i = 0; i < winScaleListModel.count; i++) {
+                            if (winScaleListModel.get(i).val === StreamingPreferences.windowsDisplayScale) {
+                                currentIndex = i
+                                break
+                            }
+                        }
+                    }
+                    onActivated: {
+                        StreamingPreferences.windowsDisplayScale = winScaleListModel.get(currentIndex).val
+                    }
+                }
+
+                Label {
+                    width: parent.width
                     id: bitrateTitle
                     text: qsTr("Video bitrate:")
                     font.pointSize: 12

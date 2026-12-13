@@ -44,8 +44,11 @@ En plus de toutes les fonctionnalités natives de Moonlight PC (décodage matér
 - **Connexion au PC** : animation de chargement centrée sur fond sombre dès la sélection d'un PC.
 
 ### 🖥️ Résolution & Mise à l'échelle Windows (DPI) automatiques par appareil
-- Nouveau réglage **Mise à l'échelle Windows (Orcraft Host)** dans les paramètres (`Par défaut`, `100%` à `300%`).
-- À chaque connexion au PC, envoie automatiquement la résolution choisie et le niveau de mise à l'échelle à **Orcraft Host** (`/orcraft/display`) pour adapter Windows instantanément à l'appareil utilisé.
+- Nouveau réglage **Mise à l'échelle Windows (Orcraft Host)** dans les paramètres **et** dans le Menu Rapide (`Par défaut`, `100%` à `300%`).
+- À chaque connexion au PC, envoie automatiquement la résolution choisie et le niveau de mise à l'échelle à **Orcraft Host** (`/orcraft/display`) pour adapter Windows instantanément à l'appareil utilisé, avec restauration automatique à la déconnexion.
+
+### 🎨 Identité visuelle & Logo anneau Orcraft
+- Nouveau logo **anneau ambré Orcraft** appliqué partout (icône `.icns` macOS, `.ico` Windows, `.svg` et bouton circulaire du Menu Rapide).
 
 ---
 

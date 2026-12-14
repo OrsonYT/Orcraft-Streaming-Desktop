@@ -9,23 +9,11 @@ import StreamingPreferences 1.0
 import SystemProperties 1.0
 import SdlGamepadKeyNavigation 1.0
 
-CenteredGridView {
+Item {
+    id: pcViewRoot
     property ComputerModel computerModel : createModel()
-
-    id: pcGrid
-    focus: true
-    activeFocusOnTab: true
-    topMargin: 28
-    bottomMargin: 18
-    cellWidth: 444; cellHeight: 294;
     objectName: qsTr("Computers")
-
-    Component.onCompleted: {
-        // Don't show any highlighted item until interacting with them.
-        // We do this here instead of onActivated to avoid losing the user's
-        // selection when backing out of a different page of the app.
-        currentIndex = -1
-    }
+    focus: true
 
     // Note: Any initialization done here that is critical for streaming must
     // also be done in CliStartStreamSegue.qml, since this code does not run
@@ -33,10 +21,11 @@ CenteredGridView {
     StackView.onActivated: {
         // Setup signals on CM
         ComputerManager.computerAddCompleted.connect(addComplete)
+        pcGrid.forceActiveFocus()
 
         // Highlight the first item if a gamepad is connected
-        if (currentIndex === -1 && SdlGamepadKeyNavigation.getConnectedGamepads() > 0) {
-            currentIndex = 0
+        if (pcGrid.currentIndex === -1 && SdlGamepadKeyNavigation.getConnectedGamepads() > 0) {
+            pcGrid.currentIndex = 0
         }
     }
 
@@ -83,8 +72,10 @@ CenteredGridView {
     }
 
     Row {
-        anchors.centerIn: parent
-        spacing: 5
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: pcGrid.top
+        anchors.bottomMargin: 22
+        spacing: 8
         visible: pcGrid.count === 0
 
         BusyIndicator {
@@ -98,21 +89,116 @@ CenteredGridView {
             elide: Label.ElideRight
             text: StreamingPreferences.enableMdns ? qsTr("Searching for compatible hosts on your local network...")
                                                   : qsTr("Automatic PC discovery is disabled. Add your PC manually.")
-            font.pointSize: 20
+            font.pixelSize: 18
+            color: "#D4D4D8"
             verticalAlignment: Text.AlignVCenter
             wrapMode: Text.Wrap
         }
     }
 
-    model: computerModel
+    // Centered horizontal carousel matching mobile layout (PC cards + big "Ajouter un PC" card)
+    ListView {
+        id: pcGrid
+        orientation: ListView.Horizontal
+        spacing: 24
+        height: 284
+        width: Math.min(parent.width - 48, Math.max(260, contentWidth))
+        anchors.centerIn: parent
+        clip: contentWidth > width
+        focus: true
+        activeFocusOnTab: true
+        boundsBehavior: Flickable.StopAtBounds
+        model: computerModel
 
-    delegate: NavigableItemDelegate {
-        width: 424; height: 278;
-        grid: pcGrid
-        padding: 0
-        background: Item {}
+        Component.onCompleted: {
+            currentIndex = -1
+        }
 
-        property alias pcContextMenu : pcContextMenuLoader.item
+        ScrollBar.horizontal: ScrollBar {
+            policy: pcGrid.contentWidth > pcGrid.width ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
+        }
+
+        // Big dark rounded "Ajouter un PC" card aligned flush with PC cards
+        footer: Item {
+            width: (pcGrid.count > 0 ? 24 : 0) + 244
+            height: 278
+
+            Rectangle {
+                id: addPcCard
+                anchors.top: parent.top
+                anchors.topMargin: 4
+                anchors.right: parent.right
+                width: 244
+                height: 254
+                radius: 16
+                color: addPcMouse.containsMouse ? "#1E222E" : "#16181F"
+                border.color: addPcMouse.containsMouse ? "#60A5FA" : "#26FFFFFF"
+                border.width: addPcMouse.containsMouse ? 2 : 1
+                scale: addPcMouse.containsMouse ? 1.02 : 1.0
+                Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+
+                Column {
+                    anchors.centerIn: parent
+                    spacing: 18
+
+                    // Circular "+" icon matching iOS
+                    Rectangle {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: 56
+                        height: 56
+                        radius: 28
+                        color: "transparent"
+                        border.color: "#FFFFFF"
+                        border.width: 3
+
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: 24
+                            height: 3
+                            radius: 2
+                            color: "#FFFFFF"
+                        }
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: 3
+                            height: 24
+                            radius: 2
+                            color: "#FFFFFF"
+                        }
+                    }
+
+                    Label {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: qsTr("Ajouter un PC")
+                        font.pixelSize: 18
+                        font.bold: true
+                        color: "#F4F4F5"
+                    }
+                }
+
+                MouseArea {
+                    id: addPcMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: addPcDialog.open()
+                }
+            }
+        }
+
+        delegate: ItemDelegate {
+            width: 416; height: 278;
+            padding: 0
+            background: Item {}
+            highlighted: pcGrid.activeFocus && pcGrid.currentItem === this
+
+            Keys.onLeftPressed: pcGrid.decrementCurrentIndex()
+            Keys.onRightPressed: pcGrid.incrementCurrentIndex()
+            Keys.onUpPressed: nextItemInFocusChain(false).forceActiveFocus(Qt.TabFocus)
+            Keys.onReturnPressed: clicked()
+            Keys.onEnterPressed: clicked()
+
+            property alias pcContextMenu : pcContextMenuLoader.item
 
         Item {
             id: cardContainer
@@ -421,6 +507,7 @@ CenteredGridView {
             deletePcDialog.pcName = model.name
             deletePcDialog.open()
         }
+        }
     }
 
     ErrorMessageDialog {
@@ -620,6 +707,4 @@ CenteredGridView {
         imageSrc: "qrc:/res/baseline-help_outline-24px.svg"
         standardButtons: Dialog.Ok
     }
-
-    ScrollBar.vertical: ScrollBar {}
 }

@@ -80,6 +80,7 @@ Item {
         }
 
         delegate: ItemDelegate {
+            id: appDelegate
             width: 256; height: 356;
             padding: 0
             background: Item {}
@@ -88,8 +89,27 @@ Item {
             property alias appContextMenu: appContextMenuLoader.item
             property alias appNameText: appNameTextLoader.item
 
-            // Dim the app if it's hidden
-            opacity: model.hidden ? 0.4 : 1.0
+            // Staggered apparition animation when entering the Apps page
+            property real entryProgress: 0.0
+            property real entryOffsetY: (1.0 - entryProgress) * 28.0
+            property real entryScale: 0.90 + 0.10 * entryProgress
+
+            SequentialAnimation {
+                id: appearAnim
+                running: true
+                PauseAnimation { duration: Math.min(index, 8) * 55 }
+                NumberAnimation {
+                    target: appDelegate
+                    property: "entryProgress"
+                    from: 0.0
+                    to: 1.0
+                    duration: 320
+                    easing.type: Easing.OutCubic
+                }
+            }
+
+            // Dim the app if it's hidden, multiplied by apparition progress
+            opacity: (model.hidden ? 0.4 : 1.0) * entryProgress
 
             // Hidden probe Image to detect placeholder box art dimensions
             Image {
@@ -126,11 +146,13 @@ Item {
             // Large rounded floating card container
             Item {
                 id: cardWrapper
-                anchors.centerIn: parent
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenterOffset: appDelegate.entryOffsetY
                 width: 248
                 height: 332
 
-                scale: (parent.hovered || parent.highlighted) ? 1.035 : 1.0
+                scale: ((parent.hovered || parent.highlighted) ? 1.035 : 1.0) * appDelegate.entryScale
                 Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
                 // Rounded box art clipped via anti-aliased QPainterPath

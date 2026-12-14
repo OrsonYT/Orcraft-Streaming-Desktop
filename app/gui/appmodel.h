@@ -5,6 +5,7 @@
 #include "streaming/session.h"
 
 #include <QAbstractListModel>
+#include <QSet>
 #include <QVector>
 
 class AppModel : public QAbstractListModel
@@ -20,6 +21,8 @@ class AppModel : public QAbstractListModel
         AppIdRole,
         DirectLaunchRole,
         AppCollectorGameRole,
+        PinnedRole,
+        IsDesktopRole,
     };
 
 public:
@@ -42,6 +45,16 @@ public:
 
     Q_INVOKABLE void setAppDirectLaunch(int appIndex, bool directLaunch);
 
+    Q_INVOKABLE void setAppPinned(int appIndex, bool pinned);
+
+    Q_INVOKABLE void setSearchFilter(const QString& filter);
+
+    Q_INVOKABLE QString getComputerName() const;
+
+    Q_INVOKABLE QString getComputerSpecs() const;
+
+    Q_INVOKABLE QString getComputerWallpaper() const;
+
     QVariant data(const QModelIndex &index, int role) const override;
 
     int rowCount(const QModelIndex &parent) const override;
@@ -63,10 +76,15 @@ private:
 
     bool isAppCurrentlyVisible(const NvApp& app);
 
+    void loadPinnedApps();
+    void savePinnedApps();
+
     NvComputer* m_Computer;
     BoxArtManager m_BoxArtManager;
     ComputerManager* m_ComputerManager;
     QVector<NvApp> m_VisibleApps, m_AllApps;
+    QSet<int> m_PinnedAppIds;
+    QString m_SearchFilter;
     int m_CurrentGameId;
     bool m_ShowHiddenGames;
 };

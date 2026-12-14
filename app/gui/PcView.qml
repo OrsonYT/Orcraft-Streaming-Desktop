@@ -15,9 +15,9 @@ CenteredGridView {
     id: pcGrid
     focus: true
     activeFocusOnTab: true
-    topMargin: 24
-    bottomMargin: 16
-    cellWidth: 356; cellHeight: 244;
+    topMargin: 28
+    bottomMargin: 18
+    cellWidth: 444; cellHeight: 294;
     objectName: qsTr("Computers")
 
     Component.onCompleted: {
@@ -107,7 +107,7 @@ CenteredGridView {
     model: computerModel
 
     delegate: NavigableItemDelegate {
-        width: 340; height: 228;
+        width: 424; height: 278;
         grid: pcGrid
         padding: 0
         background: Item {}
@@ -119,15 +119,17 @@ CenteredGridView {
             anchors.top: parent.top
             anchors.topMargin: 4
             anchors.horizontalCenter: parent.horizontalCenter
-            width: 328
-            height: 204
+            width: 412
+            height: 254
+            scale: (parent.hovered || parent.highlighted) ? 1.02 : 1.0
+            Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
 
             // Wallpaper background with anti-aliased rounded corners
             OrcraftRoundedImage {
                 id: cardWallpaper
                 anchors.fill: parent
                 source: model.wallpaper
-                radius: 14
+                radius: 16
                 dimmed: !model.online && !model.statusUnknown
             }
 
@@ -137,7 +139,7 @@ CenteredGridView {
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 height: parent.height * 0.62
-                radius: 14
+                radius: 16
                 gradient: Gradient {
                     GradientStop { position: 0.0; color: "#00000000" }
                     GradientStop { position: 0.45; color: "#70000000" }
@@ -257,7 +259,7 @@ CenteredGridView {
                     id: pcNameText
                     text: model.name
                     width: parent.width
-                    font.pixelSize: 17
+                    font.pixelSize: 19
                     font.bold: true
                     color: "#FFFFFF"
                     elide: Text.ElideRight
@@ -267,7 +269,7 @@ CenteredGridView {
                     id: pcSpecsText
                     text: model.specs
                     width: parent.width
-                    font.pixelSize: 12
+                    font.pixelSize: 13
                     color: "#D4D4D8"
                     elide: Text.ElideRight
                 }
@@ -278,9 +280,9 @@ CenteredGridView {
         Rectangle {
             id: onlineBar
             anchors.top: cardContainer.bottom
-            anchors.topMargin: 8
+            anchors.topMargin: 9
             anchors.horizontalCenter: parent.horizontalCenter
-            width: model.online ? 44 : 26
+            width: model.online ? 56 : 30
             height: 4
             radius: 2
             color: model.statusUnknown ? "#71717A"

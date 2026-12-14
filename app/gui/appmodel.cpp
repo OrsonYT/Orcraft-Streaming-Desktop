@@ -1,5 +1,7 @@
 #include "appmodel.h"
 
+#include <QSettings>
+#include <algorithm>
 #include <utility>
 
 AppModel::AppModel(QObject *parent)
@@ -19,8 +21,82 @@ void AppModel::initialize(ComputerManager* computerManager, int computerIndex, b
     m_Computer = m_ComputerManager->getComputers().at(computerIndex);
     m_CurrentGameId = m_Computer->currentGameId;
     m_ShowHiddenGames = showHiddenGames;
+    loadPinnedApps();
 
     updateAppList(m_Computer->appList);
+}
+
+void AppModel::loadPinnedApps()
+{
+    m_PinnedAppIds.clear();
+    if (!m_Computer || m_Computer->uuid.isEmpty()) {
+        return;
+    }
+    QSettings settings;
+    const QStringList list = settings.value("orcraft_pinned_apps/" + m_Computer->uuid).toStringList();
+    for (const QString& s : list) {
+        bool ok = false;
+        int id = s.toInt(&ok);
+        if (ok) {
+            m_PinnedAppIds.insert(id);
+        }
+    }
+}
+
+void AppModel::savePinnedApps()
+{
+    if (!m_Computer || m_Computer->uuid.isEmpty()) {
+        return;
+    }
+    QStringList list;
+    for (int id : std::as_const(m_PinnedAppIds)) {
+        list.append(QString::number(id));
+    }
+    QSettings settings;
+    settings.setValue("orcraft_pinned_apps/" + m_Computer->uuid, list);
+}
+
+void AppModel::setAppPinned(int appIndex, bool pinned)
+{
+    if (appIndex < 0 || appIndex >= m_VisibleApps.count()) {
+        return;
+    }
+    int appId = m_VisibleApps.at(appIndex).id;
+    if (pinned) {
+        m_PinnedAppIds.insert(appId);
+    } else {
+        m_PinnedAppIds.remove(appId);
+    }
+    savePinnedApps();
+    updateAppList(m_AllApps);
+}
+
+void AppModel::setSearchFilter(const QString& filter)
+{
+    const QString trimmed = filter.trimmed();
+    if (m_SearchFilter == trimmed) {
+        return;
+    }
+    m_SearchFilter = trimmed;
+    updateAppList(m_AllApps);
+}
+
+QString AppModel::getComputerName() const
+{
+    return m_Computer ? m_Computer->name : QString();
+}
+
+QString AppModel::getComputerSpecs() const
+{
+    return m_Computer ? m_Computer->hardwareSpecs : QString();
+}
+
+QString AppModel::getComputerWallpaper() const
+{
+    if (m_Computer && !m_Computer->wallpaperPath.isEmpty()) {
+        return m_Computer->wallpaperPath;
+    }
+    return QStringLiteral("qrc:/gui/wallpapers/orcraft_wp_1.jpg");
 }
 
 int AppModel::getRunningAppId()
@@ -95,6 +171,15 @@ QVariant AppModel::data(const QModelIndex &index, int role) const
         return app.directLaunch;
     case AppCollectorGameRole:
         return app.isAppCollectorGame;
+    case PinnedRole:
+        return m_PinnedAppIds.contains(app.id);
+    case IsDesktopRole: {
+        const QString lower = app.name.trimmed().toLower();
+        return lower == QStringLiteral("desktop") ||
+               lower == QStringLiteral("bureau") ||
+               lower == QStringLiteral("bureau windows") ||
+               lower == QStringLiteral("mstsc.exe");
+    }
     default:
         return QVariant();
     }
@@ -111,6 +196,8 @@ QHash<int, QByteArray> AppModel::roleNames() const
     names[AppIdRole] = "appid";
     names[DirectLaunchRole] = "directLaunch";
     names[AppCollectorGameRole] = "appCollectorGame";
+    names[PinnedRole] = "pinned";
+    names[IsDesktopRole] = "isDesktop";
 
     return names;
 }
@@ -140,9 +227,21 @@ QVector<NvApp> AppModel::getVisibleApps(const QVector<NvApp>& appList)
         // allows users to easily uncheck the "Hide App" checkbox if they
         // check it by mistake.
         if (m_ShowHiddenGames || !app.hidden || isAppCurrentlyVisible(app)) {
-            visibleApps.append(app);
+            if (m_SearchFilter.isEmpty() ||
+                app.name.contains(m_SearchFilter, Qt::CaseInsensitive)) {
+                visibleApps.append(app);
+            }
         }
     }
+
+    std::stable_sort(visibleApps.begin(), visibleApps.end(), [this](const NvApp& a, const NvApp& b) {
+        bool aPinned = m_PinnedAppIds.contains(a.id);
+        bool bPinned = m_PinnedAppIds.contains(b.id);
+        if (aPinned != bPinned) {
+            return aPinned;
+        }
+        return a.name.toLower() < b.name.toLower();
+    });
 
     return visibleApps;
 }
@@ -153,58 +252,13 @@ void AppModel::updateAppList(QVector<NvApp> newList)
 
     QVector<NvApp> newVisibleList = getVisibleApps(newList);
 
-    // Process removals and updates first
-    for (int i = 0; i < m_VisibleApps.count(); i++) {
-        const NvApp& existingApp = m_VisibleApps.at(i);
-
-        bool found = false;
-        for (const NvApp& newApp : std::as_const(newVisibleList)) {
-            if (existingApp.id == newApp.id) {
-                // If the data changed, update it in our list
-                if (existingApp != newApp) {
-                    m_VisibleApps.replace(i, newApp);
-                    emit dataChanged(createIndex(i, 0), createIndex(i, 0));
-                }
-
-                found = true;
-                break;
-            }
-        }
-
-        if (!found) {
-            beginRemoveRows(QModelIndex(), i, i);
-            m_VisibleApps.removeAt(i);
-            endRemoveRows();
-            i--;
-        }
+    if (newVisibleList == m_VisibleApps) {
+        return;
     }
 
-    // Process additions now
-    for (const NvApp& newApp : std::as_const(newVisibleList)) {
-        int insertionIndex = m_VisibleApps.size();
-        bool found = false;
-
-        for (int i = 0; i < m_VisibleApps.count(); i++) {
-            const NvApp& existingApp = m_VisibleApps.at(i);
-
-            if (existingApp.id == newApp.id) {
-                found = true;
-                break;
-            }
-            else if (existingApp.name.toLower() > newApp.name.toLower()) {
-                insertionIndex = i;
-                break;
-            }
-        }
-
-        if (!found) {
-            beginInsertRows(QModelIndex(), insertionIndex, insertionIndex);
-            m_VisibleApps.insert(insertionIndex, newApp);
-            endInsertRows();
-        }
-    }
-
-    Q_ASSERT(newVisibleList == m_VisibleApps);
+    beginResetModel();
+    m_VisibleApps = newVisibleList;
+    endResetModel();
 }
 
 void AppModel::setAppHidden(int appIndex, bool hidden)

@@ -55,7 +55,6 @@ En plus de toutes les fonctionnalités natives de Moonlight PC (décodage matér
 - **Cartes PC 16:10 inspirées de Windows App** : affichage avec fond d'écran arrondi, dégradé sombre lisible, badge d'état en haut à gauche, **barre lumineuse verte** en dessous lorsque le PC est connecté (ambre si non appairé, gris si hors ligne).
 - **Fonds d'écran personnalisables** : 6 fonds d'écran intégrés + possibilité d'**importer votre propre image** par PC depuis le menu contextuel (*Personnaliser le fond d'écran*).
 - **Nom du PC modifiable** & **spécifications matérielles en direct** (ex. `Intel Core Ultra 9 / NVIDIA RTX 5070`) envoyées automatiquement par **Orcraft Host** (`<OrcraftSpecs>`), en privilégiant la carte graphique dédiée.
-- **Menu Applications modernisé** : cartes d'applications arrondies et animées, bandeau d'en-tête avec nom/specs du PC et **barre de recherche instantanée**, **carte « Desktop » utilisant le fond d'écran du PC** (badge *Bureau Windows*), pastille verte **En cours** avec boutons rapides *Reprendre / Quitter*, et **épinglage en favoris (★)** en haut de la grille.
 - **Identité visuelle & Logo anneau Orcraft** : nouveau logo **anneau ambré Orcraft** appliqué partout (icône `.icns` macOS, `.ico` Windows, `.svg` et bouton circulaire du Menu Rapide).
 
 ---

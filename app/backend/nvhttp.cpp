@@ -273,6 +273,21 @@ NvHTTP::applyOrcraftDisplaySettings(int width, int height, int scalePercent)
     }
 }
 
+void
+NvHTTP::applyOrcraftLiveBitrate(int bitrateKbps)
+{
+    try {
+        QString args = QString("bitrate=%1").arg(bitrateKbps);
+        openConnectionToString(m_BaseUrlHttps,
+                               "orcraft/bitrate",
+                               args,
+                               1500,
+                               NvHTTP::NVLL_NONE);
+    } catch (...) {
+        // Non-fatal: older hosts or non-Orcraft servers may not implement /orcraft/bitrate
+    }
+}
+
 QString
 NvHTTP::getOrcraftClipboard(bool* ok)
 {

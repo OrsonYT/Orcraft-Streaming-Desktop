@@ -23,6 +23,9 @@ class QuickMenuController : public QObject
     Q_PROPERTY(bool isFullscreen READ isFullscreen NOTIFY stateChanged)
     Q_PROPERTY(bool isMouseLocked READ isMouseLocked NOTIFY stateChanged)
     Q_PROPERTY(int bitrateKbps READ bitrateKbps WRITE setBitrateKbps NOTIFY bitrateChanged)
+    Q_PROPERTY(int liveBitrateKbps READ liveBitrateKbps NOTIFY bitrateChanged)
+    Q_PROPERTY(bool adaptiveBitrate READ adaptiveBitrate WRITE setAdaptiveBitrate NOTIFY bitrateChanged)
+    Q_PROPERTY(bool poorConnection READ poorConnection NOTIFY poorConnectionChanged)
     Q_PROPERTY(int windowsDisplayScale READ windowsDisplayScale WRITE setWindowsDisplayScale NOTIFY windowsDisplayScaleChanged)
     Q_PROPERTY(QString resolutionText READ resolutionText CONSTANT)
     Q_PROPERTY(int targetFps READ targetFps CONSTANT)
@@ -77,6 +80,11 @@ public:
     bool isMouseLocked() const;
     int bitrateKbps() const;
     void setBitrateKbps(int kbps);
+    int liveBitrateKbps() const;
+    bool adaptiveBitrate() const;
+    void setAdaptiveBitrate(bool enabled);
+    bool poorConnection() const { return m_PoorConnection; }
+    void setPoorConnection(bool poor);
     int windowsDisplayScale() const;
     void setWindowsDisplayScale(int scalePercent);
     QString resolutionText() const;
@@ -140,6 +148,7 @@ signals:
     void stateChanged();
     void windowsDisplayScaleChanged();
     void bitrateChanged();
+    void poorConnectionChanged();
     void statsUpdated();
     void mediaSettingsChanged();
     void mediaStatusChanged();
@@ -147,6 +156,8 @@ signals:
 
 private:
     void updateOverlayVisibility();
+    void pushLiveBitrateToHost(int kbps);
+    void scheduleLiveBitratePush(int kbps);
 
     Session* m_Session;
     SDL_Window* m_SdlWindow;
@@ -160,6 +171,13 @@ private:
     bool m_MenuVisible = false;
     bool m_PillHovered = false;
     bool m_WasCaptureActive = false;
+    bool m_PoorConnection = false;
+    int m_LiveBitrateKbps = 20000;
+    int m_PendingLiveBitrateKbps = 0;
+    int m_GoodNetworkTicks = 0;
+    int m_AdaptiveCooldownTicks = 0;
+    double m_BaselineLatencyMs = 0.0;
+    class QTimer* m_BitrateDebounceTimer = nullptr;
 
     QString m_ConnectionStatus = QStringLiteral("Great");
     QString m_ConnectionStatusColor = QStringLiteral("#4ADE80");

@@ -147,6 +147,7 @@ public:
     Q_PROPERTY(QString micDeviceId MEMBER micDeviceId NOTIFY micDeviceIdChanged)
     Q_PROPERTY(bool camPassthrough MEMBER camPassthrough NOTIFY camPassthroughChanged)
     Q_PROPERTY(QString camDeviceId MEMBER camDeviceId NOTIFY camDeviceIdChanged)
+    Q_PROPERTY(bool adaptiveBitrate MEMBER adaptiveBitrate NOTIFY adaptiveBitrateChanged)
     Q_PROPERTY(AudioConfig audioConfig MEMBER audioConfig NOTIFY audioConfigChanged)
     Q_PROPERTY(VideoCodecConfig videoCodecConfig MEMBER videoCodecConfig NOTIFY videoCodecConfigChanged)
     Q_PROPERTY(bool enableHdr MEMBER enableHdr NOTIFY enableHdrChanged)
@@ -199,6 +200,7 @@ public:
     QString micDeviceId;
     bool camPassthrough;
     QString camDeviceId;
+    bool adaptiveBitrate;
     bool swapMouseButtons;
     bool muteOnFocusLoss;
     bool backgroundGamepad;
@@ -263,6 +265,7 @@ signals:
     void micDeviceIdChanged();
     void camPassthroughChanged();
     void camDeviceIdChanged();
+    void adaptiveBitrateChanged();
 
 private:
     explicit StreamingPreferences(QQmlEngine *qmlEngine);

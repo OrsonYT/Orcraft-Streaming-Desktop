@@ -121,7 +121,7 @@ void QuickMenuController::syncWindowGeometry()
     SDL_GetWindowSize(m_SdlWindow, &ww, &wh);
 
     if (m_PillView != nullptr) {
-        const int pillW = 44;
+        const int pillW = m_PoorConnection ? 264 : 44;
         const int pillH = 44;
         m_PillView->setGeometry(wx + (ww - pillW) / 2, wy + 10, pillW, pillH);
     }
@@ -163,7 +163,7 @@ void QuickMenuController::updateOverlayVisibility()
     }
 
     if (m_PillView != nullptr) {
-        if (!m_MenuVisible && showQuickMenuIcon()) {
+        if (!m_MenuVisible && (showQuickMenuIcon() || m_PoorConnection)) {
             syncWindowGeometry();
             m_PillView->show();
             m_PillView->raise();
@@ -287,7 +287,81 @@ void QuickMenuController::setBitrateKbps(int kbps)
 
     m_Preferences->bitrateKbps = kbps;
     m_Preferences->save();
+    m_LiveBitrateKbps = kbps;
     emit bitrateChanged();
+
+    // Apply live without restarting the stream (debounced 150ms for smooth slider dragging)
+    scheduleLiveBitratePush(kbps);
+}
+
+int QuickMenuController::liveBitrateKbps() const
+{
+    if (m_LiveBitrateKbps > 0) {
+        return m_LiveBitrateKbps;
+    }
+    return bitrateKbps();
+}
+
+bool QuickMenuController::adaptiveBitrate() const
+{
+    return m_Preferences != nullptr ? m_Preferences->adaptiveBitrate : false;
+}
+
+void QuickMenuController::setAdaptiveBitrate(bool enabled)
+{
+    if (m_Preferences == nullptr || m_Preferences->adaptiveBitrate == enabled) {
+        return;
+    }
+    m_Preferences->adaptiveBitrate = enabled;
+    m_Preferences->save();
+    m_GoodNetworkTicks = 0;
+    m_AdaptiveCooldownTicks = 0;
+    if (!enabled) {
+        m_LiveBitrateKbps = m_Preferences->bitrateKbps;
+        pushLiveBitrateToHost(m_LiveBitrateKbps);
+    } else if (m_LiveBitrateKbps <= 0) {
+        m_LiveBitrateKbps = m_Preferences->bitrateKbps;
+    }
+    emit bitrateChanged();
+}
+
+void QuickMenuController::setPoorConnection(bool poor)
+{
+    QMetaObject::invokeMethod(this, [this, poor]() {
+        if (m_PoorConnection == poor) {
+            return;
+        }
+        m_PoorConnection = poor;
+        emit poorConnectionChanged();
+        updateOverlayVisibility();
+    }, Qt::QueuedConnection);
+}
+
+void QuickMenuController::scheduleLiveBitratePush(int kbps)
+{
+    m_PendingLiveBitrateKbps = kbps;
+    if (m_BitrateDebounceTimer == nullptr) {
+        m_BitrateDebounceTimer = new QTimer(this);
+        m_BitrateDebounceTimer->setSingleShot(true);
+        m_BitrateDebounceTimer->setInterval(150);
+        connect(m_BitrateDebounceTimer, &QTimer::timeout, this, [this]() {
+            if (m_PendingLiveBitrateKbps >= 500) {
+                pushLiveBitrateToHost(m_PendingLiveBitrateKbps);
+            }
+        });
+    }
+    m_BitrateDebounceTimer->start();
+}
+
+void QuickMenuController::pushLiveBitrateToHost(int kbps)
+{
+    if (m_Session != nullptr && m_Session->m_Computer != nullptr && kbps >= 500) {
+        NvComputer* computer = m_Session->m_Computer;
+        QThreadPool::globalInstance()->start([computer, kbps]() {
+            NvHTTP http(computer);
+            http.applyOrcraftLiveBitrate(kbps);
+        });
+    }
 }
 
 QString QuickMenuController::resolutionText() const
@@ -337,6 +411,53 @@ void QuickMenuController::updateStats(double fps, double bandwidthMbps, double l
     pushSample(m_BandwidthHistory, bandwidthMbps);
     pushSample(m_LatencyHistory, latencyMs);
     pushSample(m_PacketLossHistory, packetLossPercent);
+
+    // Update baseline latency & run Adaptive Bitrate controller when enabled
+    if (latencyMs > 0.0) {
+        if (m_BaselineLatencyMs <= 0.0) {
+            m_BaselineLatencyMs = latencyMs;
+        } else if (packetLossPercent < 0.5 && !m_PoorConnection) {
+            m_BaselineLatencyMs = m_BaselineLatencyMs * 0.92 + latencyMs * 0.08;
+        }
+    }
+
+    if (adaptiveBitrate() && m_Preferences != nullptr) {
+        if (m_LiveBitrateKbps <= 0) {
+            m_LiveBitrateKbps = m_Preferences->bitrateKbps;
+        }
+        if (m_AdaptiveCooldownTicks > 0) {
+            m_AdaptiveCooldownTicks--;
+        }
+
+        const int targetKbps = m_Preferences->bitrateKbps;
+        const int minKbps = qMax(2000, targetKbps / 5);
+        const bool latencySpike = (m_BaselineLatencyMs > 0.0 && latencyMs > m_BaselineLatencyMs + 45.0 && packetLossPercent >= 0.5);
+        const bool degraded = m_PoorConnection || packetLossPercent >= 2.0 || latencySpike;
+
+        if (degraded) {
+            m_GoodNetworkTicks = 0;
+            if (m_AdaptiveCooldownTicks == 0 && m_LiveBitrateKbps > minKbps) {
+                int nextKbps = qMax(minKbps, (int)(m_LiveBitrateKbps * 0.80 / 500) * 500);
+                if (nextKbps != m_LiveBitrateKbps) {
+                    m_LiveBitrateKbps = nextKbps;
+                    m_AdaptiveCooldownTicks = 2;
+                    pushLiveBitrateToHost(m_LiveBitrateKbps);
+                    emit bitrateChanged();
+                }
+            }
+        } else if (packetLossPercent < 0.3 && !m_PoorConnection) {
+            m_GoodNetworkTicks++;
+            if (m_GoodNetworkTicks >= 6 && m_AdaptiveCooldownTicks == 0 && m_LiveBitrateKbps < targetKbps) {
+                int nextKbps = qMin(targetKbps, qMax(m_LiveBitrateKbps + 1000, (int)(m_LiveBitrateKbps * 1.12 / 500) * 500));
+                if (nextKbps != m_LiveBitrateKbps) {
+                    m_LiveBitrateKbps = nextKbps;
+                    m_AdaptiveCooldownTicks = 3;
+                    pushLiveBitrateToHost(m_LiveBitrateKbps);
+                    emit bitrateChanged();
+                }
+            }
+        }
+    }
 
     emit statsUpdated();
 }

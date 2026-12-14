@@ -760,9 +760,47 @@ Item {
                                 }
 
                                 Text {
-                                    text: "Restart streaming to apply the new bitrate."
-                                    color: "#94A3B8"
+                                    text: quickMenu.adaptiveBitrate && quickMenu.liveBitrateKbps !== quickMenu.bitrateKbps
+                                          ? ("Appliqué en direct • Bitrate actif : " + (quickMenu.liveBitrateKbps / 1000).toFixed(1) + " Mbps")
+                                          : "Appliqué en direct sans redémarrer le stream."
+                                    color: quickMenu.adaptiveBitrate && quickMenu.liveBitrateKbps !== quickMenu.bitrateKbps ? "#FBBF24" : "#94A3B8"
                                     font.pixelSize: Math.round(13 * root.uiScale)
+                                }
+
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    height: 1
+                                    color: "#1AFFFFFF"
+                                    Layout.topMargin: Math.round(6 * root.uiScale)
+                                    Layout.bottomMargin: Math.round(6 * root.uiScale)
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: Math.round(12 * root.uiScale)
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 2
+                                        Text {
+                                            text: "Bitrate adaptatif"
+                                            color: "#FFFFFF"
+                                            font.pixelSize: Math.round(15 * root.uiScale)
+                                            font.weight: Font.Medium
+                                        }
+                                        Text {
+                                            text: "Ajuste automatiquement le bitrate en direct selon la qualité de ton réseau."
+                                            color: "#94A3B8"
+                                            font.pixelSize: Math.round(12 * root.uiScale)
+                                            wrapMode: Text.Wrap
+                                            Layout.fillWidth: true
+                                        }
+                                    }
+
+                                    Switch {
+                                        checked: quickMenu.adaptiveBitrate
+                                        onToggled: quickMenu.adaptiveBitrate = checked
+                                    }
                                 }
 
                                 Button {

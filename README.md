@@ -36,7 +36,8 @@ En plus de toutes les fonctionnalités natives de Moonlight PC (décodage matér
   - **Quitter le streaming**
   - **Éteindre l'ordinateur hôte**
 - **Statistiques & graphiques en temps réel** : statut de connexion, FPS, bande passante, latence et perte de paquets en direct.
-- **Réglage réseau / Bitrate** : ajustement du bitrate directement depuis le menu rapide.
+- **Réglage réseau / Bitrate en direct & Bitrate adaptatif** : modification instantanée du bitrate sans redémarrer le stream (`/orcraft/bitrate`) + mode **Bitrate adaptatif** qui ajuste automatiquement la bande passante selon la qualité du réseau.
+- **Bulle réseau style Dynamic Island** : en cas de mauvaise connexion, remplace l'ancien avertissement en bas d'écran par une pilule noire centrée en haut de l'écran avec icône performance rouge et mention *Mauvaise connexion*.
 - **Interface responsive & fond plein écran corrigé** : mise à l'échelle adaptative (`uiScale`), défilement fluide sur chaque onglet, couverture intégrale de l'écran en plein écran sur macOS (sans découpe au niveau de la barre de menus/encoche) et icônes SVG dédiées.
 - **Déverrouillage de la souris sauvegardé** : l'état déverrouillé de la souris est mémorisé sur l'ordinateur pour ne pas avoir à le réactiver à chaque session.
 - **Copier-coller bidirectionnel** : synchronisation automatique du presse-papiers entre ton Mac/PC et l'ordinateur Windows contrôlé.

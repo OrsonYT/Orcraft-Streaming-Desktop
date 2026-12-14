@@ -177,6 +177,9 @@ public:
     void
     applyOrcraftDisplaySettings(int width, int height, int scalePercent);
 
+    void
+    applyOrcraftLiveBitrate(int bitrateKbps);
+
     QString
     getOrcraftClipboard(bool* ok = nullptr);
 

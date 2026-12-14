@@ -1,7 +1,108 @@
 #include "computermodel.h"
 
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QPainter>
+#include <QPainterPath>
+#include <QProcess>
+#include <QRegularExpression>
 #include <QRunnable>
+#include <QStandardPaths>
 #include <QThreadPool>
+#include <QUrl>
+
+#ifdef Q_OS_DARWIN
+extern std::string macPickImageFile();
+#elif defined(Q_OS_WIN)
+#include <windows.h>
+#include <commdlg.h>
+#endif
+
+OrcraftRoundedImage::OrcraftRoundedImage(QQuickItem* parent)
+    : QQuickPaintedItem(parent)
+{
+    setAntialiasing(true);
+    setRenderTarget(QQuickPaintedItem::FramebufferObject);
+}
+
+void OrcraftRoundedImage::setSource(const QString& src)
+{
+    if (m_Source == src) {
+        return;
+    }
+    m_Source = src;
+    reloadImage();
+    emit sourceChanged();
+    update();
+}
+
+void OrcraftRoundedImage::setRadius(qreal r)
+{
+    if (qFuzzyCompare(m_Radius, r)) {
+        return;
+    }
+    m_Radius = r;
+    emit radiusChanged();
+    update();
+}
+
+void OrcraftRoundedImage::setDimmed(bool d)
+{
+    if (m_Dimmed == d) {
+        return;
+    }
+    m_Dimmed = d;
+    emit dimmedChanged();
+    update();
+}
+
+void OrcraftRoundedImage::reloadImage()
+{
+    QString path = m_Source;
+    if (path.startsWith("qrc:/")) {
+        path = ":" + path.mid(4);
+    } else if (path.startsWith("file://")) {
+        path = QUrl(path).toLocalFile();
+    }
+    m_Image = QImage(path);
+    if (m_Image.isNull()) {
+        m_Image = QImage(":/gui/wallpapers/orcraft_wp_1.jpg");
+    }
+}
+
+void OrcraftRoundedImage::paint(QPainter* painter)
+{
+    const QRectF bounds(0, 0, width(), height());
+    if (bounds.isEmpty()) {
+        return;
+    }
+
+    painter->setRenderHint(QPainter::Antialiasing, true);
+    painter->setRenderHint(QPainter::SmoothPixmapTransform, true);
+
+    QPainterPath clipPath;
+    clipPath.addRoundedRect(bounds, m_Radius, m_Radius);
+    painter->setClipPath(clipPath);
+
+    if (!m_Image.isNull()) {
+        QSizeF imgSize = m_Image.size();
+        imgSize.scale(bounds.size(), Qt::KeepAspectRatioByExpanding);
+        QRectF target(
+            (bounds.width() - imgSize.width()) * 0.5,
+            (bounds.height() - imgSize.height()) * 0.5,
+            imgSize.width(),
+            imgSize.height()
+        );
+        painter->drawImage(target, m_Image);
+    } else {
+        painter->fillRect(bounds, QColor("#1e1e24"));
+    }
+
+    if (m_Dimmed) {
+        painter->fillRect(bounds, QColor(0, 0, 0, 120));
+    }
+}
 
 ComputerModel::ComputerModel(QObject* object)
     : QAbstractListModel(object) {}
@@ -43,6 +144,21 @@ QVariant ComputerModel::data(const QModelIndex& index, int role) const
         return computer->state == NvComputer::CS_UNKNOWN;
     case ServerSupportedRole:
         return computer->isSupportedServerVersion;
+    case SpecsRole: {
+        if (!computer->hardwareSpecs.isEmpty()) {
+            return computer->hardwareSpecs;
+        }
+        if (!computer->gpuModel.isEmpty()) {
+            return computer->gpuModel;
+        }
+        return computer->isNvidiaServerSoftware ? tr("NVIDIA GameStream") : tr("Orcraft Host");
+    }
+    case WallpaperRole: {
+        if (!computer->wallpaperPath.isEmpty()) {
+            return computer->wallpaperPath;
+        }
+        return QStringLiteral("qrc:/gui/wallpapers/orcraft_wp_1.jpg");
+    }
     case DetailsRole: {
         QString state, pairState;
 
@@ -111,6 +227,8 @@ QHash<int, QByteArray> ComputerModel::roleNames() const
     names[StatusUnknownRole] = "statusUnknown";
     names[ServerSupportedRole] = "serverSupported";
     names[DetailsRole] = "details";
+    names[SpecsRole] = "specs";
+    names[WallpaperRole] = "wallpaper";
 
     return names;
 }
@@ -178,6 +296,70 @@ void ComputerModel::renameComputer(int computerIndex, QString name)
     Q_ASSERT(computerIndex >= 0 && computerIndex < m_Computers.count());
 
     m_ComputerManager->renameHost(m_Computers[computerIndex], name);
+}
+
+void ComputerModel::setComputerWallpaper(int computerIndex, QString wallpaper)
+{
+    Q_ASSERT(computerIndex >= 0 && computerIndex < m_Computers.count());
+
+    NvComputer* computer = m_Computers[computerIndex];
+    QString finalPath = wallpaper;
+
+    if (!wallpaper.isEmpty() && !wallpaper.startsWith("qrc:/")) {
+        QString localSrc = wallpaper.startsWith("file://") ? QUrl(wallpaper).toLocalFile() : wallpaper;
+        QImage img(localSrc);
+        if (!img.isNull()) {
+            if (img.width() > 1280 || img.height() > 720) {
+                img = img.scaled(1280, 720, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
+            }
+            QString wpDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/wallpapers";
+            QDir().mkpath(wpDir);
+            QString uuidSafe;
+            {
+                QReadLocker lock(&computer->lock);
+                uuidSafe = computer->uuid;
+            }
+            uuidSafe.replace(QRegularExpression("[^a-zA-Z0-9_-]"), "_");
+            QString dst = wpDir + "/" + uuidSafe + ".jpg";
+            if (img.save(dst, "JPG", 88)) {
+                finalPath = QUrl::fromLocalFile(dst).toString();
+            }
+        }
+    }
+
+    {
+        QWriteLocker lock(&computer->lock);
+        computer->wallpaperPath = finalPath;
+    }
+
+    m_ComputerManager->clientSideAttributeUpdated(computer);
+}
+
+QString ComputerModel::pickCustomWallpaper()
+{
+#ifdef Q_OS_DARWIN
+    std::string chosen = macPickImageFile();
+    return chosen.empty() ? QString() : QString::fromUtf8(chosen.c_str());
+#elif defined(Q_OS_WIN)
+    wchar_t fileBuf[MAX_PATH] = {};
+    OPENFILENAMEW ofn {};
+    ofn.lStructSize = sizeof(ofn);
+    ofn.lpstrFilter = L"Images (*.png;*.jpg;*.jpeg;*.webp;*.bmp)\0*.png;*.jpg;*.jpeg;*.webp;*.bmp\0All Files (*.*)\0*.*\0";
+    ofn.lpstrFile = fileBuf;
+    ofn.nMaxFile = MAX_PATH;
+    ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST;
+    if (GetOpenFileNameW(&ofn)) {
+        return QString::fromWCharArray(fileBuf);
+    }
+    return QString();
+#else
+    QProcess proc;
+    proc.start("zenity", {"--file-selection", "--title=Choisir un fond d'écran", "--file-filter=Images | *.png *.jpg *.jpeg *.webp *.bmp"});
+    if (proc.waitForFinished(60000) && proc.exitCode() == 0) {
+        return QString::fromUtf8(proc.readAllStandardOutput()).trimmed();
+    }
+    return QString();
+#endif
 }
 
 QString ComputerModel::generatePinString()

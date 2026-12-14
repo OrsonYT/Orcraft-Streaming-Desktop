@@ -51,8 +51,11 @@ En plus de toutes les fonctionnalités natives de Moonlight PC (décodage matér
 - Nouveau réglage **Mise à l'échelle Windows (Orcraft Host)** dans les paramètres **et** dans le Menu Rapide (`Par défaut`, `100%` à `300%`).
 - À chaque connexion au PC, envoie automatiquement la résolution choisie et le niveau de mise à l'échelle à **Orcraft Host** (`/orcraft/display`) pour adapter Windows instantanément à l'appareil utilisé, avec restauration automatique à la déconnexion.
 
-### 🎨 Identité visuelle & Logo anneau Orcraft
-- Nouveau logo **anneau ambré Orcraft** appliqué partout (icône `.icns` macOS, `.ico` Windows, `.svg` et bouton circulaire du Menu Rapide).
+### 🎨 Cartes PC modernes, Fonds d'écran & Spécifications matérielles
+- **Cartes PC 16:10 inspirées de Windows App** : affichage avec fond d'écran arrondi, dégradé sombre lisible, badge d'état en haut à gauche, **barre lumineuse verte** en dessous lorsque le PC est connecté (ambre si non appairé, gris si hors ligne).
+- **Fonds d'écran personnalisables** : 6 fonds d'écran intégrés + possibilité d'**importer votre propre image** par PC depuis le menu contextuel (*Personnaliser le fond d'écran*).
+- **Nom du PC modifiable** & **spécifications matérielles en direct** (ex. `Intel Core Ultra 9 / NVIDIA RTX 5070`) envoyées automatiquement par **Orcraft Host** (`<OrcraftSpecs>`), en privilégiant la carte graphique dédiée.
+- **Identité visuelle & Logo anneau Orcraft** : nouveau logo **anneau ambré Orcraft** appliqué partout (icône `.icns` macOS, `.ico` Windows, `.svg` et bouton circulaire du Menu Rapide).
 
 ---
 

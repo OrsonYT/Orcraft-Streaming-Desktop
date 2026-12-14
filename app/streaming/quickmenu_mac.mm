@@ -247,3 +247,25 @@ bool macStartCameraCapture(const std::string& preferredNameOrId, std::function<v
     [g_macCamSession startRunning];
     return [g_macCamSession isRunning];
 }
+
+std::string macPickImageFile()
+{
+    @autoreleasepool {
+        NSOpenPanel* panel = [NSOpenPanel openPanel];
+        panel.canChooseFiles = YES;
+        panel.canChooseDirectories = NO;
+        panel.allowsMultipleSelection = NO;
+        panel.title = @"Choisir un fond d'écran";
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+        panel.allowedFileTypes = @[@"png", @"jpg", @"jpeg", @"webp", @"heic", @"bmp"];
+#pragma clang diagnostic pop
+        if ([panel runModal] == NSModalResponseOK && panel.URL != nil) {
+            NSString* p = panel.URL.path;
+            if (p) {
+                return std::string([p UTF8String]);
+            }
+        }
+    }
+    return {};
+}

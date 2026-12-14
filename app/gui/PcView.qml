@@ -15,9 +15,9 @@ CenteredGridView {
     id: pcGrid
     focus: true
     activeFocusOnTab: true
-    topMargin: 20
-    bottomMargin: 5
-    cellWidth: 310; cellHeight: 330;
+    topMargin: 24
+    bottomMargin: 16
+    cellWidth: 356; cellHeight: 244;
     objectName: qsTr("Computers")
 
     Component.onCompleted: {
@@ -107,64 +107,191 @@ CenteredGridView {
     model: computerModel
 
     delegate: NavigableItemDelegate {
-        width: 300; height: 320;
+        width: 340; height: 228;
         grid: pcGrid
+        padding: 0
+        background: Item {}
 
         property alias pcContextMenu : pcContextMenuLoader.item
 
-        Image {
-            id: pcIcon
+        Item {
+            id: cardContainer
+            anchors.top: parent.top
+            anchors.topMargin: 4
             anchors.horizontalCenter: parent.horizontalCenter
-            source: "qrc:/res/desktop_windows-48px.svg"
-            sourceSize {
-                width: 200
-                height: 200
+            width: 328
+            height: 204
+
+            // Wallpaper background with anti-aliased rounded corners
+            OrcraftRoundedImage {
+                id: cardWallpaper
+                anchors.fill: parent
+                source: model.wallpaper
+                radius: 14
+                dimmed: !model.online && !model.statusUnknown
+            }
+
+            // Bottom dark gradient overlay for crisp text legibility
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                height: parent.height * 0.62
+                radius: 14
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: "#00000000" }
+                    GradientStop { position: 0.45; color: "#70000000" }
+                    GradientStop { position: 1.0; color: "#DD000000" }
+                }
+            }
+
+            // Subtle crisp border (highlighted on hover/focus)
+            Rectangle {
+                anchors.fill: parent
+                radius: 14
+                color: "transparent"
+                border.width: (parent.parent.hovered || parent.parent.highlighted) ? 2 : 1
+                border.color: (parent.parent.hovered || parent.parent.highlighted) ? "#F59E0B" : "#33FFFFFF"
+            }
+
+            // Top-left connection pill badge (Windows App style)
+            Rectangle {
+                id: topBadge
+                anchors.left: parent.left
+                anchors.leftMargin: 12
+                anchors.top: parent.top
+                anchors.topMargin: 12
+                height: 24
+                width: badgeRow.implicitWidth + 16
+                radius: 6
+                color: "#99111114"
+                border.width: 1
+                border.color: "#22FFFFFF"
+
+                Row {
+                    id: badgeRow
+                    anchors.centerIn: parent
+                    spacing: 6
+
+                    Image {
+                        visible: !model.statusUnknown && (!model.online || !model.paired)
+                        source: !model.online ? "qrc:/res/warning_FILL1_wght300_GRAD200_opsz24.svg" : "qrc:/res/baseline-lock-24px.svg"
+                        width: 13
+                        height: 13
+                        sourceSize.width: 13
+                        sourceSize.height: 13
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    Label {
+                        text: model.statusUnknown ? qsTr("Connexion...")
+                              : (!model.online ? qsTr("Hors ligne")
+                              : (!model.paired ? qsTr("Non appairé")
+                              : (model.busy ? qsTr("En cours") : qsTr("PC Connection"))))
+                        font.pixelSize: 11
+                        font.weight: Font.Medium
+                        color: "#F4F4F5"
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+            }
+
+            // Top-right quick customize button (visible on hover)
+            Rectangle {
+                id: menuBtn
+                anchors.right: parent.right
+                anchors.rightMargin: 10
+                anchors.top: parent.top
+                anchors.topMargin: 10
+                width: 28
+                height: 28
+                radius: 8
+                color: menuBtnMouse.containsMouse ? "#CC27272A" : "#88111114"
+                border.width: 1
+                border.color: "#28FFFFFF"
+                visible: parent.parent.hovered || parent.parent.highlighted
+
+                Label {
+                    anchors.centerIn: parent
+                    text: "⋯"
+                    color: "#FFFFFF"
+                    font.pixelSize: 15
+                    font.bold: true
+                }
+
+                MouseArea {
+                    id: menuBtnMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    onClicked: {
+                        if (pcContextMenu.popup) {
+                            pcContextMenu.popup()
+                        } else {
+                            pcContextMenu.open()
+                        }
+                    }
+                }
+            }
+
+            // Center spinner when status is unknown
+            BusyIndicator {
+                id: statusUnknownSpinner
+                anchors.centerIn: parent
+                width: 44
+                height: 44
+                visible: model.statusUnknown
+                running: visible
+            }
+
+            // Bottom-left PC name + hardware specs
+            Column {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                anchors.leftMargin: 14
+                anchors.rightMargin: 14
+                anchors.bottomMargin: 12
+                spacing: 2
+
+                Label {
+                    id: pcNameText
+                    text: model.name
+                    width: parent.width
+                    font.pixelSize: 17
+                    font.bold: true
+                    color: "#FFFFFF"
+                    elide: Text.ElideRight
+                }
+
+                Label {
+                    id: pcSpecsText
+                    text: model.specs
+                    width: parent.width
+                    font.pixelSize: 12
+                    color: "#D4D4D8"
+                    elide: Text.ElideRight
+                }
             }
         }
 
-        Image {
-            // TODO: Tooltip
-            id: stateIcon
-            anchors.horizontalCenter: pcIcon.horizontalCenter
-            anchors.verticalCenter: pcIcon.verticalCenter
-            anchors.verticalCenterOffset: !model.online ? -18 : -16
-            visible: !model.statusUnknown && (!model.online || !model.paired)
-            source: !model.online ? "qrc:/res/warning_FILL1_wght300_GRAD200_opsz24.svg" : "qrc:/res/baseline-lock-24px.svg"
-            sourceSize {
-                width: !model.online ? 75 : 70
-                height: !model.online ? 75 : 70
-            }
+        // Bottom glowing status indicator pill (green = online & paired, amber = unpaired, dim = offline)
+        Rectangle {
+            id: onlineBar
+            anchors.top: cardContainer.bottom
+            anchors.topMargin: 8
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: model.online ? 44 : 26
+            height: 4
+            radius: 2
+            color: model.statusUnknown ? "#71717A"
+                   : (model.online ? (model.paired ? "#22C55E" : "#F59E0B") : "#3F3F46")
         }
 
-        BusyIndicator {
-            id: statusUnknownSpinner
-            anchors.horizontalCenter: pcIcon.horizontalCenter
-            anchors.verticalCenter: pcIcon.verticalCenter
-            anchors.verticalCenterOffset: -15
-            width: 75
-            height: 75
-            visible: model.statusUnknown
-            running: visible
-        }
-
-        Label {
-            id: pcNameText
-            text: model.name
-
-            width: parent.width
-            anchors.top: pcIcon.bottom
-            anchors.bottom: parent.bottom
-            font.pointSize: 30
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.Wrap
-            elide: Text.ElideRight
-        }
-
-        // Display a tooltip with the full name if it's truncated
-        ToolTip.text: model.name
-        ToolTip.delay: 1000
+        // Display a tooltip with the full name and specs if truncated
+        ToolTip.text: model.name + (model.specs ? ("\n" + model.specs) : "")
+        ToolTip.delay: 800
         ToolTip.timeout: 5000
-        ToolTip.visible: (hovered || highlighted) && pcNameText.truncated
+        ToolTip.visible: (hovered || highlighted) && (pcNameText.truncated || pcSpecsText.truncated)
 
         Loader {
             id: pcContextMenuLoader
@@ -205,6 +332,14 @@ CenteredGridView {
                         renamePcDialog.pcIndex = index
                         renamePcDialog.originalName = model.name
                         renamePcDialog.open()
+                    }
+                }
+                NavigableMenuItem {
+                    text: qsTr("Personnaliser le fond d'écran")
+                    onTriggered: {
+                        wallpaperDialog.pcIndex = index
+                        wallpaperDialog.currentWallpaper = model.wallpaper
+                        wallpaperDialog.open()
                     }
                 }
                 NavigableMenuItem {
@@ -393,6 +528,84 @@ CenteredGridView {
 
                 Keys.onEnterPressed: {
                     renamePcDialog.accept()
+                }
+            }
+        }
+    }
+
+    NavigableDialog {
+        id: wallpaperDialog
+        property int pcIndex: -1
+        property string currentWallpaper: ""
+        property var presets: [
+            "qrc:/gui/wallpapers/orcraft_wp_1.jpg",
+            "qrc:/gui/wallpapers/orcraft_wp_2.jpg",
+            "qrc:/gui/wallpapers/orcraft_wp_3.jpg",
+            "qrc:/gui/wallpapers/orcraft_wp_4.jpg",
+            "qrc:/gui/wallpapers/orcraft_wp_5.jpg",
+            "qrc:/gui/wallpapers/orcraft_wp_6.jpg"
+        ]
+
+        standardButtons: Dialog.Close
+
+        ColumnLayout {
+            spacing: 12
+            width: 440
+
+            Label {
+                text: qsTr("Choisir un fond d'écran pour ce PC")
+                font.bold: true
+                font.pixelSize: 15
+            }
+
+            GridLayout {
+                columns: 3
+                rowSpacing: 10
+                columnSpacing: 10
+                Layout.fillWidth: true
+
+                Repeater {
+                    model: wallpaperDialog.presets
+                    Item {
+                        Layout.preferredWidth: 136
+                        Layout.preferredHeight: 84
+
+                        OrcraftRoundedImage {
+                            anchors.fill: parent
+                            source: modelData
+                            radius: 10
+                        }
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 10
+                            color: "transparent"
+                            border.width: wallpaperDialog.currentWallpaper === modelData ? 3 : 1
+                            border.color: wallpaperDialog.currentWallpaper === modelData ? "#F59E0B" : "#33FFFFFF"
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                wallpaperDialog.currentWallpaper = modelData
+                                computerModel.setComputerWallpaper(wallpaperDialog.pcIndex, modelData)
+                            }
+                        }
+                    }
+                }
+            }
+
+            Button {
+                text: qsTr("Importer une image personnalisée...")
+                Layout.fillWidth: true
+                onClicked: {
+                    var picked = computerModel.pickCustomWallpaper()
+                    if (picked && picked.length > 0) {
+                        wallpaperDialog.currentWallpaper = picked
+                        computerModel.setComputerWallpaper(wallpaperDialog.pcIndex, picked)
+                        wallpaperDialog.close()
+                    }
                 }
             }
         }

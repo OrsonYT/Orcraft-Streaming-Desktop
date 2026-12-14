@@ -4,7 +4,44 @@
 #include "streaming/session.h"
 
 #include <QAbstractListModel>
+#include <QImage>
+#include <QQuickPaintedItem>
 #include <QVector>
+
+class OrcraftRoundedImage : public QQuickPaintedItem
+{
+    Q_OBJECT
+    Q_PROPERTY(QString source READ source WRITE setSource NOTIFY sourceChanged)
+    Q_PROPERTY(qreal radius READ radius WRITE setRadius NOTIFY radiusChanged)
+    Q_PROPERTY(bool dimmed READ dimmed WRITE setDimmed NOTIFY dimmedChanged)
+
+public:
+    explicit OrcraftRoundedImage(QQuickItem* parent = nullptr);
+
+    QString source() const { return m_Source; }
+    void setSource(const QString& src);
+
+    qreal radius() const { return m_Radius; }
+    void setRadius(qreal r);
+
+    bool dimmed() const { return m_Dimmed; }
+    void setDimmed(bool d);
+
+    void paint(QPainter* painter) override;
+
+signals:
+    void sourceChanged();
+    void radiusChanged();
+    void dimmedChanged();
+
+private:
+    void reloadImage();
+
+    QString m_Source;
+    qreal m_Radius = 14.0;
+    bool m_Dimmed = false;
+    QImage m_Image;
+};
 
 class ComputerModel : public QAbstractListModel
 {
@@ -19,7 +56,9 @@ class ComputerModel : public QAbstractListModel
         WakeableRole,
         StatusUnknownRole,
         ServerSupportedRole,
-        DetailsRole
+        DetailsRole,
+        SpecsRole,
+        WallpaperRole
     };
 
 public:
@@ -45,6 +84,10 @@ public:
     Q_INVOKABLE void wakeComputer(int computerIndex);
 
     Q_INVOKABLE void renameComputer(int computerIndex, QString name);
+
+    Q_INVOKABLE void setComputerWallpaper(int computerIndex, QString wallpaper);
+
+    Q_INVOKABLE QString pickCustomWallpaper();
 
     Q_INVOKABLE Session* createSessionForCurrentGame(int computerIndex);
 

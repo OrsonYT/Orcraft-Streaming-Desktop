@@ -112,6 +112,8 @@ public:
     QSslCertificate serverCert;
     QVector<NvApp> appList;
     bool isNvidiaServerSoftware;
+    QString hardwareSpecs;
+    QString wallpaperPath;
     // Remember to update isEqualSerialized() when adding fields here!
 
     // Synchronization
